@@ -91,3 +91,55 @@ def test_the_defaults_follow_the_released_models_recipe(monkeypatch):
 def test_nudi_font_sets_need_the_kagapa_download(tmp_path):
     with pytest.raises(SystemExit, match="kocr fonts --kagapa"):
         cli.main(["--data", str(tmp_path), "synth", "--fonts", "legacy"])
+
+
+def test_revival_fonts_are_kept_only_when_their_hash_matches(tmp_path):
+    client = FakeClient(b"")
+    spec = json.loads(catalog(tmp_path, b"").read_text())
+    url = "https://example.org/revival/Old%20Type.otf"
+    spec["revival"] = {
+        "families": [{"files": [url], "sha256": [hashlib.sha256(b"font").hexdigest()]}]
+    }
+    path = tmp_path / "fonts.json"
+    path.write_text(json.dumps(spec))
+    fonts.download(client, tmp_path / "fonts", path)
+    assert (tmp_path / "fonts" / "revival" / "Old Type.otf").read_bytes() == b"font"
+
+    spec["revival"]["families"][0]["sha256"] = ["0" * 64]
+    path.write_text(json.dumps(spec))
+    with pytest.raises(ValueError, match="SHA-256"):
+        fonts.download(FakeClient(b""), tmp_path / "other", path)
+    assert not (tmp_path / "other" / "revival" / "Old Type.otf").exists()
+
+
+@pytest.mark.parametrize(("choice", "groups"), [("ofl", {"google"}), ("revival", {"revival"})])
+def test_font_choices_pick_their_groups(tmp_path, monkeypatch, choice, groups):
+    from kannada_ocr import corpus, synth
+
+    def make(group):
+        return fonts.Font(
+            fonts.FontFace(tmp_path / group, group), group, fonts.OFL, None, group=group
+        )
+
+    seen = {}
+    monkeypatch.setattr(corpus, "read_lines", lambda _: [("w", "ಕ")])
+    monkeypatch.setattr(
+        fonts, "inventory", lambda _: [make("google"), make("revival"), make("nudi")]
+    )
+    summary = dict.fromkeys(("samples", "skipped_missing_glyphs", "bytes", "stopped_early"), 0)
+    monkeypatch.setattr(synth, "generate", lambda plan, *a, **k: seen.update(plan=plan) or summary)
+    monkeypatch.setattr(synth, "preview", lambda *a: None)
+    cli.main(["--data", str(tmp_path), "synth", "--fonts", choice, "--tracking", "0.1"])
+    assert {f.group for f in seen["plan"].fonts} == groups
+    assert seen["plan"].tracking == 0.1
+
+
+def test_the_catalog_pins_every_revival_font_and_names_its_license():
+    spec = json.loads(fonts.CATALOG.read_text())
+    for family in spec["revival"]["families"]:
+        assert family["license"] == fonts.OFL
+        assert len(family["files"]) == len(family["sha256"])
+        assert all(
+            "/raw/" in url and len(url.split("/raw/")[1].split("/")[0]) == 40
+            for url in family["files"]
+        )

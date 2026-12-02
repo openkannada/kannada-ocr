@@ -101,3 +101,33 @@ def test_a_line_kannadi_cannot_encode_is_not_set_in_a_legacy_font():
     lines = [("wikipedia", "ಕನ್ನಡ ISO")]
     plan = Plan(lines, [legacy("Nudi 01 k", "kannada")], 0, (None,))
     assert make_sample(plan, 0) is None
+
+
+def _pixels(sample) -> str:
+    import hashlib
+
+    import numpy as np
+
+    image = Image.open(io.BytesIO(sample["image"]["bytes"]))
+    return hashlib.sha256(np.asarray(image).tobytes()).hexdigest()
+
+
+def test_sets_made_without_tracking_still_reproduce(noto):
+    plan = Plan(
+        lines=[("wikipedia", "ಕನ್ನಡ ನಾಡು ನುಡಿ")],
+        fonts=[font(noto)],
+        seed=5,
+        profile_weights=(0, 0, 1),
+    )
+    # The pixels this sample had before the tracking option existed.
+    assert _pixels(make_sample(plan, 3)) == (
+        "1c7314a5a99510816a32d735752477908d0e91ed2076738410f1de100f97a3d0"
+    )
+
+
+def test_tracking_spreads_some_lines_and_records_it(noto):
+    plan = Plan(lines=[("w", "ಕನ್ನಡ ನಾಡು ನುಡಿ")], fonts=[font(noto)], seed=2, tracking=0.1)
+    params = [json.loads(make_sample(plan, i)["degradation"]) for i in range(40)]
+    spread = [p["tracking"] for p in params if "tracking" in p]
+    assert 5 < len(spread) < 35
+    assert all(0 < t <= 0.1 for t in spread)

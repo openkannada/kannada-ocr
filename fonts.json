@@ -109,6 +109,48 @@
    "weights": null
   }
  ],
+ "revival": {
+  "note": "Digital revivals of 19th and early 20th century Kannada metal type by Sanchaya, for synthetic old-print lines. Pinned to a commit and a SHA-256.",
+  "families": [
+   {
+    "family": "Karnata F Kittel",
+    "license": "OFL-1.1",
+    "license_note": "Stated in the repository README; copyright 2022 Prashant Pandit.",
+    "printed": "Basel Mission Press foundry type, Mangaluru, 1830 to 1900, close to Kannada Long Primer No. 2",
+    "source": "https://github.com/sanchaya/karnata-f-kittel-font",
+    "files": [
+     "https://github.com/sanchaya/karnata-f-kittel-font/raw/7ec060679647df0a3db07b82dd8f72a38698d221/Karnata%20F%20Kittel.otf"
+    ],
+    "sha256": [
+     "d8916b14d47f4516a37a91ca899e4f114435a243807d5db6ba3fef6ded419d48"
+    ]
+   },
+   {
+    "family": "Karnata Wesleyan Mission Press",
+    "license": "OFL-1.1",
+    "license_note": "OFL.txt in the repository; its copyright line names the karnata-gtn-typeface project, copied from a sister repository.",
+    "printed": "Wesleyan Mission Press prints, Bengaluru and Mangaluru",
+    "source": "https://github.com/sanchaya/karnata-wesleyan-mission-press-typeface",
+    "files": [
+     "https://github.com/sanchaya/karnata-wesleyan-mission-press-typeface/raw/d5981328ebac66fcd2dfc578451716b1f9c94428/fonts/ttf/KarnataWesleyanMissionPress.ttf"
+    ],
+    "sha256": [
+     "ff4625ea23019c1eb5434e5fb9521dfb9d1669b6828af201baf9fc63e80e11bc"
+    ]
+   }
+  ],
+  "exclude": {
+   "families": [
+    {
+     "family": "Karnata German Mission Press",
+     "license": "OFL-1.1",
+     "source": "https://github.com/sanchaya/karnata-german-mission-press-typeface",
+     "commit": "c63c05d8580d55c77bfc253dedddc07fe891b59d"
+    }
+   ],
+   "reason": "Visual check of a syllable chart on 2026-12-03: it draws ಕೊ as ಕಾ, garbles the repha, and has no ೞ or ಱ, so its images would not match the label."
+  }
+ },
  "nudi": {
   "archive": "http://www.kagapa.in/downloads/Nudi%20files/Fonts.zip",
   "sha256": "e0803a0347417ece918df7ec8431e472155df1a9034d423e6ffcea76918193a5",
