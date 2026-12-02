@@ -113,5 +113,5 @@ Release v0.1.0 holds `kan_ft_ofl2.traineddata` (SHA-256 `8884bf7ddd73aaefd335101
 ## Contact
 
 - Bugs, wrong readings and sample pages: open a GitHub issue in this repository.
-- Questions about the model, or documents you cannot share in public: support@luminik.io.
-- Partnerships, such as training data or GPU grants: founders@luminik.io.
+- Questions about the model, or documents you cannot share in public: hello@openkannada.org.
+- Partnerships, such as training data or GPU grants: hello@openkannada.org.
