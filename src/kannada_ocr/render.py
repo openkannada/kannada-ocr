@@ -73,7 +73,9 @@ def shape(face: FontFace, text: str) -> tuple[list[int], list[tuple[int, int, in
     return ids, moves
 
 
-INVISIBLE = "\u200b\u200c\u200d\u2060\ufeff"
+INVISIBLE = "\u200c\u200d"
+"""ZWNJ and ZWJ shape to nothing. A zero-width space is not exempt: fonts that give it no
+glyph ink drop the line, as before the cluster check, so earlier sets reproduce exactly."""
 
 
 def _blank_clusters(text: str, clusters: list[int], inked: set[int]) -> bool:

@@ -58,8 +58,11 @@ def test_render_refuses_a_kannada_letter_drawn_blank(noto, monkeypatch):
     assert render(noto, "ಕನ್ನ", 40) is not None
 
 
-def test_zero_width_characters_need_no_ink(noto):
+def test_zero_width_joiners_need_no_ink_but_a_zero_width_space_does(noto):
     assert render(noto, "ಕನ್ನಡ\u200c ನಾಡು", 40) is not None
+    assert render(noto, "ಕನ್ನಡ\u200dನಾಡು", 40) is not None
+    # Lines like this were dropped before the cluster check, and synth-v1-ofl relies on it.
+    assert render(noto, "ಪೋಸ್ಟ್\u200bಮೆನ್", 40) is None
 
 
 def test_tracking_widens_the_line_only(noto):
