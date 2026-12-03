@@ -1,10 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [0.3.0] - 2026-12-03
 
 ### Added
 
-- `kan_ft_ofl4`, the release candidate for v0.3.0: the `kan_ft_ofl3` recipe plus 29,237 synthetic lines set in old Kannada type. On the Kannada OCR benchmark's 118 old-print pages its CER is 0.43 points lower than `kan_ft_ofl3`'s [0.21, 0.71], and modern print is level. On this repository's test sets: 5.8% on old print with `--psm 4`, 14.8% on degraded words, 2.7% on modern lines and 5.5% on modern pages, on the shared samples.
+- `kan_ft_ofl4`, the new model: the `kan_ft_ofl3` recipe plus 29,237 synthetic lines set in old Kannada type. On the Kannada OCR benchmark's 118 old-print pages its CER is 0.43 points lower than `kan_ft_ofl3`'s [0.21, 0.71], and modern print is level. On this repository's test sets: 5.8% on old print with `--psm 4`, 14.8% on degraded words, 2.7% on modern lines and 5.5% on modern pages, on the shared samples.
 - A `revival` font group in `fonts.json`: Karnata F Kittel and Karnata Wesleyan Mission Press, 2 OFL revivals of 19th-century metal type from the Sanchaya project, pinned by commit and SHA-256. `kocr fonts` downloads them and `kocr synth --fonts revival` renders in them.
 - `kocr synth --tracking`, extra space between letters on half the lines, as loosely set old lines have.
 
