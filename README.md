@@ -1,26 +1,26 @@
 # Kannada OCR
 
-Open OCR for printed Kannada, built for the old letterpress books that stock OCR reads worst. The fine-tuned Tesseract model `kan_ft_ofl3` gets 6.0% of characters wrong on 60 pages of Kannada books printed 1868 to 1948, against 8.7% for Tesseract's stock `kan` model.
+Open OCR for printed Kannada, built for the old letterpress books that stock OCR reads worst. The fine-tuned Tesseract model `kan_ft_ofl4` gets 5.8% of characters wrong on 60 pages of Kannada books printed 1868 to 1948, against 8.7% for Tesseract's stock `kan` model.
 
 What's here:
 
-- `kan_ft_ofl3`, the model, under Apache-2.0 ([model card](docs/model-card.md));
+- `kan_ft_ofl4`, the model, under Apache-2.0 ([model card](docs/model-card.md));
 - a benchmark of 4 evaluation sets, scored by character, word and akshara error rate;
 - a synthetic data pipeline that renders Kannada in openly licensed fonts and degrades it to look like scans and letterpress. It can also render legacy Nudi fonts through kannadi's encoder (`kocr synth --fonts legacy`); that archive has no license, so those images and the `kan_ft` model trained on them stay unpublished;
 - a CPU recipe that fine-tunes Tesseract on synthetic and real Wikisource lines ([training.md](docs/training.md)).
 
-A release candidate, `kan_ft_ofl4` (v0.3.0), adds synthetic lines set in revivals of 19th-century Kannada type. On the old-print pages of the [Kannada OCR benchmark](https://github.com/openkannada/kannada-ocr-benchmark) it gets 6.9% of characters wrong, against 7.4% for `kan_ft_ofl3`, and it is level on modern print. Its file will be attached to release v0.3.0; until then the quick start below uses v0.2.0. The [model card](docs/model-card.md) has the details.
+`kan_ft_ofl4` (v0.3.0) adds synthetic lines set in revivals of 19th-century Kannada type to the `kan_ft_ofl3` recipe. On the old-print pages of the [Kannada OCR benchmark](https://github.com/openkannada/kannada-ocr-benchmark) it gets 6.9% of characters wrong, against 7.4% for `kan_ft_ofl3`, and it is level on modern print. The [model card](docs/model-card.md) has the details.
 
 ## Quick start
 
 ```sh
 mkdir -p tessdata
-curl -L -o tessdata/kan_ft_ofl3.traineddata https://github.com/openkannada/kannada-ocr/releases/download/v0.2.0/kan_ft_ofl3.traineddata
-shasum -a 256 tessdata/kan_ft_ofl3.traineddata   # a4fc2be41bda405b792dcdf50c9a9ec84a64f241e997a52dedf108d93ee5a922
-tesseract page.png out --tessdata-dir tessdata -l kan_ft_ofl3 --oem 1 --psm 4
+curl -L -o tessdata/kan_ft_ofl4.traineddata https://github.com/openkannada/kannada-ocr/releases/download/v0.3.0/kan_ft_ofl4.traineddata
+shasum -a 256 tessdata/kan_ft_ofl4.traineddata   # 4b7610d43b65e152ae0d093f2303df7c22ca516bf1745c9816d42222c63bbf30
+tesseract page.png out --tessdata-dir tessdata -l kan_ft_ofl4 --oem 1 --psm 4
 ```
 
-Tested with Tesseract 5.5.4. Use `--psm 4` for old 1-column books and `--psm 3` for pages set in 2 columns. If you redistribute the model, include `LICENSE-MODEL` and `NOTICE` from the release.
+Tested with Tesseract 5.5.5. Use `--psm 4` for old 1-column books and `--psm 3` for pages set in 2 columns. If you redistribute the model, include `LICENSE-MODEL` and `NOTICE` from the release.
 
 ## Results
 
@@ -94,6 +94,6 @@ uv run kocr report
 
 ## License
 
-Code: [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option. Copyright 2026 The Open Kannada Authors. Docs, results and source lists: CC BY 4.0. The model files `kan_ft_ofl3.traineddata` (v0.2.0) and `kan_ft_ofl2.traineddata` (v0.1.0): Apache-2.0 (`LICENSE-MODEL`, `NOTICE`); `docs/model-card.md` credits their training sources. v0.1.0 was also trained on 1 book whose public-domain tag is probably wrong, and v0.2.0 leaves it out. No image from any benchmark or training set is in this repository. `results/` holds OCR output for `degraded-words`, a set under Apache-2.0, and only scores for the other sets; `results/README.md` says why. `NOTICE` credits third-party material, the license texts are in `LICENSES/`, and `REUSE.toml` covers every file. Contributions are welcome under the [DCO](CONTRIBUTING.md). The name Open Kannada is covered by [TRADEMARKS.md](TRADEMARKS.md).
+Code: [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option. Copyright 2026 The Open Kannada Authors. Docs, results and source lists: CC BY 4.0. The model files `kan_ft_ofl4.traineddata` (v0.3.0), `kan_ft_ofl3.traineddata` (v0.2.0) and `kan_ft_ofl2.traineddata` (v0.1.0): Apache-2.0 (`LICENSE-MODEL`, `NOTICE`); `docs/model-card.md` credits their training sources. v0.1.0 was also trained on 1 book whose public-domain tag is probably wrong, and v0.2.0 leaves it out. No image from any benchmark or training set is in this repository. `results/` holds OCR output for `degraded-words`, a set under Apache-2.0, and only scores for the other sets; `results/README.md` says why. `NOTICE` credits third-party material, the license texts are in `LICENSES/`, and `REUSE.toml` covers every file. Contributions are welcome under the [DCO](CONTRIBUTING.md). The name Open Kannada is covered by [TRADEMARKS.md](TRADEMARKS.md).
 
 Part of [Open Kannada](https://github.com/openkannada), free and open-source tools that make Kannada work properly on computers. Open Kannada is supported by [DataRavel Inc. (dba Luminik)](https://www.luminik.io).
