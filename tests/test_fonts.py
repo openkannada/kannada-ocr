@@ -153,7 +153,7 @@ def test_tracking_reaches_the_plan_for_shaped_fonts_only(tmp_path, monkeypatch):
     cli.main(["--data", str(tmp_path), "synth", "--fonts", "revival", "--tracking", "0.1"])
     assert seen["plan"].tracking == 0.1
     for choice in ("legacy", "all"):
-        with pytest.raises(SystemExit, match="legacy"):
+        with pytest.raises(SystemExit, match="pull legacy"):
             cli.main(["--data", str(tmp_path), "synth", "--fonts", choice, "--tracking", "0.1"])
 
 

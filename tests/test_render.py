@@ -78,7 +78,7 @@ def test_revival_fonts_draw_old_print_and_drop_blank_letters():
     assert shapes_kannada(kittel) and shapes_kannada(wesleyan)
     assert render(wesleyan, "ಕನ್ನಡ", 40) is not None
     # Wesleyan maps these letters to glyphs that hold no ink.
-    assert blank_letters(wesleyan) == {"ಌ", "ಱ", "ಽ", "ೞ", "ೡ", "ಁ", "ೢ", "ೣ"}
+    assert blank_letters(wesleyan) == {"ಌ", "ಱ", "ಽ", "ೞ", "ೡ", "ಁ", "಼", "ೢ", "ೣ", "ೳ"}
     assert render(wesleyan, "ಬಾೞ್", 40) is None
     assert not blank_letters(kittel)
     assert render(kittel, "ಱ", 40) is not None
