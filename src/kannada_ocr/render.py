@@ -73,18 +73,57 @@ def shape(face: FontFace, text: str) -> tuple[list[int], list[tuple[int, int, in
     return ids, moves
 
 
-def _needs_ink(c: str) -> bool:
-    """Characters outside the Kannada block that must show ink: digits, Latin, punctuation.
+INVISIBLE = "\u200c\u200d"
+"""ZWNJ and ZWJ shape to nothing. A zero-width space is not exempt: fonts that give it no
+glyph ink drop the line, as before the cluster check, so earlier sets reproduce exactly."""
 
-    Kannada marks may legitimately shape to blank component glyphs, so they are not checked.
+
+def _blank_clusters(text: str, clusters: list[int], inked: set[int]) -> bool:
+    """True when a cluster holding a visible character drew no ink.
+
+    HarfBuzz puts a Kannada syllable, conjunct and marks included, in 1 cluster, so a
+    blank cluster is a letter the font draws as nothing, as some revival fonts do for ೞ.
     """
-    return not c.isspace() and not ("\u0c80" <= c <= "\u0cff") and c not in "\u200c\u200d"
+    starts = sorted(set(clusters))
+    for i, start in enumerate(starts):
+        end = starts[i + 1] if i + 1 < len(starts) else len(text)
+        visible = any(not c.isspace() and c not in INVISIBLE for c in text[start:end])
+        if visible and start not in inked:
+            return True
+    return False
 
 
-def _cluster_starts(text: str, clusters: list[int]) -> list[tuple[int, str]]:
-    """(cluster, character) for each character that starts a cluster."""
-    starts = set(clusters)
-    return [(i, c) for i, c in enumerate(text) if i in starts]
+LETTERS = [chr(c) for c in [*range(0x0C85, 0x0CBA), 0x0CBD, 0x0CDE, *range(0x0CE0, 0x0CE2)]]
+"""Kannada vowels, consonants, the avagraha, ೞ and the long vocalic vowels: each must draw ink."""
+MARKS = [
+    chr(c)
+    for c in [*range(0x0C81, 0x0C84), 0x0CBC, *range(0x0CBE, 0x0CCE), 0x0CD5, 0x0CD6, 0x0CE2]
+    + [0x0CE3, 0x0CF3]
+    if c not in (0x0CC5, 0x0CC9)
+]
+"""Signs that join a consonant's cluster, so a blank one hides behind the consonant's ink.
+A sign that ligates with ಕ is probed only as that ligature."""
+
+
+@cache
+def blank_letters(face: FontFace) -> frozenset[str]:
+    """Letters the font maps to a glyph with no ink. A blank ೞ inside ೞ್ shares a cluster
+    with the virama's ink, so the cluster check alone misses it."""
+    loaded = _load(face)
+    loaded.ft_face.set_pixel_sizes(0, 48)
+    loaded.size, loaded.glyphs = 48, {}
+    blank = set()
+    for letter in LETTERS:
+        ids, _, _ = _shape(face, letter)
+        if all(ids) and not any(_glyph(loaded, g)[0].any() for g in ids):
+            blank.add(letter)
+    base = set(_shape(face, "ಕ")[0])
+    for mark in MARKS:
+        ids, _, _ = _shape(face, "ಕ" + mark)
+        added = [g for g in ids if g not in base]
+        if all(ids) and added and not all(_glyph(loaded, g)[0].any() for g in added):
+            blank.add(mark)
+    return frozenset(blank)
 
 
 def covers(face: FontFace, text: str) -> bool:
@@ -114,27 +153,35 @@ def _glyph(loaded: _Loaded, glyph_id: int) -> tuple[np.ndarray, int, int]:
     return loaded.glyphs[glyph_id]
 
 
-def render(face: FontFace, text: str, size: int, pad: int = 4) -> np.ndarray | None:
+def render(
+    face: FontFace, text: str, size: int, pad: int = 4, tracking: float = 0.0
+) -> np.ndarray | None:
     """Ink coverage in [0, 1] as float32, cropped to the ink plus `pad` pixels.
 
-    `size` is the em size in pixels. Returns None if the font lacks a glyph, or draws
-    a digit, letter or punctuation mark outside the Kannada block as a blank.
+    `size` is the em size in pixels. `tracking` adds that many ems between clusters, as
+    loosely set letterpress lines have. Returns None if the font lacks a glyph, or draws
+    any visible character as a blank.
     """
     ids, moves, clusters = _shape(face, text)
-    if not all(ids):
+    if not all(ids) or not blank_letters(face).isdisjoint(text):
         return None
     loaded = _load(face)
     if loaded.size != size:
         loaded.ft_face.set_pixel_sizes(0, size)
         loaded.size, loaded.glyphs = size, {}
     scale = size / loaded.upem
-    width = int(sum(m[0] for m in moves) * scale) + 4 * size
+    gap = tracking * size
+    width = int(sum(m[0] for m in moves) * scale + gap * len(set(clusters))) + 4 * size
     height = 4 * size
     baseline = 2 * size + size // 2
     canvas = np.zeros((height, width), dtype=np.float32)
     pen = 2 * size * 1.0
     inked: set[int] = set()
+    previous = clusters[0] if clusters else 0
     for glyph_id, (advance, x_offset, y_offset), cluster in zip(ids, moves, clusters, strict=True):
+        if cluster != previous:
+            pen += gap
+            previous = cluster
         bitmap, left, top = _glyph(loaded, glyph_id)
         if bitmap.any():
             inked.add(cluster)
@@ -147,7 +194,7 @@ def render(face: FontFace, text: str, size: int, pad: int = 4) -> np.ndarray | N
             region = canvas[y : y + h, x : x + w]
             np.maximum(region, bitmap / 255.0, out=region)
         pen += advance * scale
-    if any(_needs_ink(c) and i not in inked for i, c in _cluster_starts(text, clusters)):
+    if _blank_clusters(text, clusters, inked):
         return None
     rows = np.flatnonzero(canvas.max(axis=1) > 0.05)
     cols = np.flatnonzero(canvas.max(axis=0) > 0.05)

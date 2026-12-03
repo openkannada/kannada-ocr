@@ -1,0 +1,29 @@
+{
+ "model": "tesseract-5.5.5-kan_ft_ofl4",
+ "set": "degraded-words",
+ "split": "test",
+ "transform": null,
+ "sampled_from": 1685,
+ "date": "2026-12-03",
+ "seconds_per_item": 0.099,
+ "items": 400,
+ "cer": 0.14822713942948548,
+ "wer": 0.7216748768472906,
+ "aer": 0.23658661216147164,
+ "chars": {
+  "edits": 556,
+  "reference": 3751
+ },
+ "words": {
+  "edits": 293,
+  "reference": 406
+ },
+ "aksharas": {
+  "edits": 463,
+  "reference": 1957
+ },
+ "wrong_script_items": 0,
+ "cer_by_group": {
+  "219": 0.1482
+ }
+}

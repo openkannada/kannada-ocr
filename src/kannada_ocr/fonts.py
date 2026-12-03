@@ -37,6 +37,9 @@ class Font:
     with the same glyphs, in that style; None when they look different."""
     encoding: str = "unicode"
     """"unicode", or "nudi" for legacy fonts that take Nudi and Baraha ANSI glyph codes."""
+    group: str = "google"
+    """The `fonts.json` section: "google", "revival" (revivals of old metal type) or "nudi", or
+    "legacy" for the legacy Nudi fonts."""
 
 
 def design_key(stem: str) -> str:
@@ -98,6 +101,7 @@ def legacy_inventory(fonts_dir: Path, catalog: Path = CATALOG, log=print) -> lis
                 KAGAPA,
                 legacy_digit_style(face),
                 "nudi",
+                group="legacy",
             )
         )
     log(f"{len(fonts)} legacy fonts in {len({f.design for f in fonts})} designs")
@@ -114,6 +118,15 @@ def download(
             name = urllib.parse.unquote(url.rsplit("/", 1)[1])
             quoted = url.replace("[", "%5B").replace("]", "%5D").replace(",", "%2C")
             client.download(quoted, fonts_dir / "google" / name)
+    for family in spec.get("revival", {}).get("families", []):
+        for url, digest in zip(family["files"], family["sha256"], strict=True):
+            name = urllib.parse.unquote(url.rsplit("/", 1)[1])
+            path = client.download(url, fonts_dir / "revival" / name)
+            if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+                path.unlink()
+                raise ValueError(
+                    f"{path} does not match the SHA-256 in {catalog.name}; rerun to fetch it"
+                )
     if not kagapa:
         return
     archive = client.download(spec["nudi"]["archive"], fonts_dir / "kagapa-zip" / "Fonts.zip")
@@ -141,17 +154,27 @@ def inventory(fonts_dir: Path, catalog: Path = CATALOG, log=print) -> list[Font]
         for fam in spec["google"]
         for url in fam["files"]
     }
-    faces: list[tuple[FontFace, str]] = []
+    revival = {
+        urllib.parse.unquote(url.rsplit("/", 1)[1]): fam["license"]
+        for fam in spec.get("revival", {}).get("families", [])
+        for url in fam["files"]
+    }
+    faces: list[tuple[FontFace, str, str]] = []
     for path in sorted((fonts_dir / "google").glob("*.ttf")):
         for weight in weights.get(path.name) or [None]:
-            faces.append((FontFace(path, path.stem, weight), OFL))
+            faces.append((FontFace(path, path.stem, weight), OFL, "google"))
+    for path in sorted((fonts_dir / "revival").glob("*")):
+        if path.name in revival:
+            faces.append((FontFace(path, path.stem), revival[path.name], "revival"))
     for path in sorted((fonts_dir / "nudi").glob("*")):
         if path.suffix.lower() == ".ttf" and design_key(path.stem) not in excluded:
-            faces.append((FontFace(path, path.stem), KAGAPA))
+            faces.append((FontFace(path, path.stem), KAGAPA, "nudi"))
     fonts = []
-    for face, license_name in faces:
+    for face, license_name, group in faces:
         if not shapes_kannada(face):
             continue
-        fonts.append(Font(face, design_key(face.family), license_name, digit_style(face)))
+        fonts.append(
+            Font(face, design_key(face.family), license_name, digit_style(face), group=group)
+        )
     log(f"{len(fonts)} usable fonts in {len({f.design for f in fonts})} designs")
     return fonts

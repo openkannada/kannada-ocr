@@ -179,14 +179,21 @@ def cmd_corpus(args: argparse.Namespace) -> None:
 def cmd_synth(args: argparse.Namespace) -> None:
     from . import corpus, fonts, synth, text
 
-    if args.fonts != "ofl" and not (args.data / "fonts" / "nudi").is_dir():
+    if args.fonts not in ("ofl", "revival") and not (args.data / "fonts" / "nudi").is_dir():
         raise SystemExit(f"--fonts {args.fonts} needs the Nudi fonts; run `kocr fonts --kagapa`")
+    if args.tracking and args.fonts in ("legacy", "all"):
+        # A legacy font draws 1 akshara from several glyph codes, each its own cluster.
+        raise SystemExit("--tracking would pull legacy Nudi glyphs apart; use another --fonts")
     lines = corpus.read_lines(args.data / "corpus" / "lines.tsv")
-    chosen = []
-    if args.fonts in ("unicode", "all"):
-        chosen += fonts.inventory(args.data / "fonts")
-    if args.fonts == "ofl":
-        chosen += [f for f in fonts.inventory(args.data / "fonts") if f.license == fonts.OFL]
+    groups = {
+        "ofl": {"google"},
+        "revival": {"revival"},
+        "unicode": {"google", "nudi"},
+        "all": {"google", "nudi"},
+    }.get(args.fonts, set())
+    chosen = [f for f in fonts.inventory(args.data / "fonts") if f.group in groups]
+    if args.fonts == "revival" and not chosen:
+        raise SystemExit("--fonts revival needs the revival fonts; run `kocr fonts`")
     if args.fonts in ("legacy", "all"):
         chosen += fonts.legacy_inventory(args.data / "fonts")
     nudi = text.to_nudi([line for _, line in lines]) if args.fonts in ("legacy", "all") else []
@@ -196,6 +203,7 @@ def cmd_synth(args: argparse.Namespace) -> None:
         seed=args.seed,
         nudi=tuple(nudi),
         profile_weights=tuple(args.profile_weights or synth.PROFILE_WEIGHTS),
+        tracking=args.tracking,
     )
     out = args.data / "synth" / args.name
     summary = synth.generate(plan, out, args.count, workers=args.workers)
@@ -241,10 +249,19 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--workers", type=int, default=2)
     p.add_argument(
         "--fonts",
-        choices=("unicode", "ofl", "legacy", "all"),
+        choices=("unicode", "ofl", "revival", "legacy", "all"),
         default="ofl",
-        help="ofl: only OFL fonts, shareable; unicode adds KaGaPa's Unicode Nudi fonts, and "
-        "legacy its legacy Nudi fonts through kannadi's encoder; keep Nudi images local",
+        help="ofl: the OFL Google Fonts, shareable; revival: OFL revivals of old metal type; "
+        "unicode adds KaGaPa's Unicode Nudi fonts to ofl, legacy is its legacy Nudi fonts "
+        "through kannadi's encoder, and all is unicode plus legacy, without the revival fonts; "
+        "keep Nudi images local",
+    )
+    p.add_argument(
+        "--tracking",
+        type=float,
+        default=0.0,
+        help="half the lines get up to this many ems of extra space between letters, as "
+        "loosely set letterpress lines have; 0 by default, and not with legacy fonts",
     )
     p.add_argument(
         "--profile-weights",

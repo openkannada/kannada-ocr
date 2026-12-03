@@ -9,6 +9,8 @@ What's here:
 - a synthetic data pipeline that renders Kannada in openly licensed fonts and degrades it to look like scans and letterpress. It can also render legacy Nudi fonts through kannadi's encoder (`kocr synth --fonts legacy`); that archive has no license, so those images and the `kan_ft` model trained on them stay unpublished;
 - a CPU recipe that fine-tunes Tesseract on synthetic and real Wikisource lines ([training.md](docs/training.md)).
 
+A release candidate, `kan_ft_ofl4` (v0.3.0), adds synthetic lines set in revivals of 19th-century Kannada type. On the old-print pages of the [Kannada OCR benchmark](https://github.com/openkannada/kannada-ocr-benchmark) it gets 6.9% of characters wrong, against 7.4% for `kan_ft_ofl3`, and it is level on modern print. Its file will be attached to release v0.3.0; until then the quick start below uses v0.2.0. The [model card](docs/model-card.md) has the details.
+
 ## Quick start
 
 ```sh

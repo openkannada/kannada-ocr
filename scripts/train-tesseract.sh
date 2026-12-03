@@ -2,19 +2,19 @@
 # SPDX-FileCopyrightText: 2026 The Open Kannada Authors
 # SPDX-License-Identifier: MIT OR Apache-2.0
 # Fine-tunes Tesseract's tessdata_best `kan` model with tesstrain, on the CPU. The defaults
-# follow the kan_ft_ofl3 recipe; docs/training.md lists the data it needs first. Heavy steps run 1 at a
+# follow the kan_ft_ofl4 recipe; docs/training.md lists the data it needs first. Heavy steps run 1 at a
 # time with a time limit. `kocr tesstune` trains in rounds and stops when the dev score stops
 # improving; a rerun resumes after the last round.
 set -eu
 cd "$(dirname "$0")/.."
 REPO=$PWD
-MODEL=${MODEL:-kan_ft_ofl3}
+MODEL=${MODEL:-kan_ft_ofl4}
 LEARNING_RATE=${LEARNING_RATE:-stored}
 ROUND_LINES=${ROUND_LINES:-10000}
 MAX_ROUNDS=${MAX_ROUNDS:-12}
 PATIENCE=${PATIENCE:-2}
 TRAIN_SECONDS=${TRAIN_SECONDS:-21600}
-GT_ARGS=${GT_ARGS:-}
+GT_ARGS=${GT_ARGS:---synth synth-v0 synth-v1-ofl synth-v2-revival}
 MAKE=${MAKE:-gmake}
 TESSTRAIN_COMMIT=405346a3a67d8e4e049341d1da6a4b752e0b8351
 TOOL=$REPO/data/tools/tesstrain

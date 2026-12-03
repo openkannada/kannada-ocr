@@ -7,7 +7,7 @@ written for this project are licensed under CC BY 4.0
 (LICENSES/CC-BY-4.0.txt). REUSE.toml gives the license of every file.
 
 
-kan_ft_ofl3.traineddata (release v0.2.0)
+kan_ft_ofl4.traineddata (release v0.3.0)
 ========================================
 
 Based on kan.traineddata by the Tesseract OCR project, from
@@ -16,9 +16,9 @@ https://github.com/tesseract-ocr/tessdata_best (the file at commit
 repository licenses under the Apache License, Version 2.0.
 Modifications copyright 2026 The Open Kannada Authors.
 
-What changed, in November 2026: the LSTM network was trained further on
-Kannada text lines, and the character set was extended. The word, number and
-punctuation lists are unchanged.
+What changed, in November and December 2026: the LSTM network was trained
+further on Kannada text lines, and the character set was extended. The word,
+number and punctuation lists are unchanged.
 
 The model file is distributed under the Apache License, Version 2.0; see
 LICENSE-MODEL. Anyone who redistributes it should include LICENSE-MODEL and
@@ -26,7 +26,7 @@ this NOTICE.
 
 The model file contains no training text or images. The network was trained
 on the openly licensed material credited below, and the model card,
-https://github.com/openkannada/kannada-ocr/blob/v0.2.0/docs/model-card.md,
+https://github.com/openkannada/kannada-ocr/blob/v0.3.0/docs/model-card.md,
 lists every source with its license. The material was changed for training:
 scans were cut into line images, some of them downscaled; texts were
 normalized with kannadi and split into lines, and some lines were rendered in
@@ -36,7 +36,8 @@ This model is not trained on ಸಂದೇಶದ ಕಥೆಗಳು (2001), whose
 public domain on Commons; a book from 2001 is very likely still under
 copyright, so the tag is probably wrong. sources/excluded-training-books.json
 lists it. kan_ft_ofl2.traineddata in release v0.1.0 was trained on 1659 of
-its lines, and is otherwise trained on the same sources.
+its lines. kan_ft_ofl3.traineddata in release v0.2.0 is trained on the same
+sources as kan_ft_ofl4 except the 2 revival fonts below.
 
 Training data and credits:
 - Proofread transcriptions by Kannada Wikisource contributors, under CC BY-SA
@@ -46,11 +47,18 @@ Training data and credits:
 - Scans of 32 books on Wikimedia Commons, under CC BY-SA 4.0, CC BY-SA 3.0
   or a public-domain tag. Each book's title, author, editor, publisher and
   license are listed in
-  https://github.com/openkannada/kannada-ocr/blob/v0.2.0/sources/wikisource-training-books.json,
+  https://github.com/openkannada/kannada-ocr/blob/v0.3.0/sources/wikisource-training-books.json,
   with a link to its Commons file page, which names the uploader.
 - Text by Kannada Wikipedia and Kannada Wikisource contributors, under CC BY-SA
   3.0 or 4.0 and the GFDL, rendered in fonts under the SIL Open Font License
-  1.1 (https://openfontlicense.org).
+  1.1 (https://openfontlicense.org): 10 families from Google Fonts, and 2
+  revivals of 19th-century Kannada metal type published by the Sanchaya
+  project, Karnata F Kittel (https://github.com/sanchaya/karnata-f-kittel-font,
+  copyright 2022 Prashant Pandit) and Karnata Wesleyan Mission Press
+  (https://github.com/sanchaya/karnata-wesleyan-mission-press-typeface,
+  copyright 2026 The karnata-gtn-typeface Project Authors). fonts.json pins
+  each revival font file by commit and SHA-256. The license covers the
+  fonts; the rendered images are not font software.
 - 3 files of https://github.com/tesseract-ocr/langdata_lstm (commit
   07930fd9f246622c26eb5de794d9212ceac432d3), under the Apache License 2.0:
   the Kannada and Latin character sets and the radical-stroke table.

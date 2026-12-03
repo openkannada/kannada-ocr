@@ -45,6 +45,9 @@ class Plan:
     only when `fonts` has legacy fonts."""
     profile_weights: tuple[float, float, float] = PROFILE_WEIGHTS
     """Shares of the clean, print and letterpress profiles."""
+    tracking: float = 0.0
+    """Most extra space between clusters, in ems, for half the lines; 0 draws no number, so
+    sets made before this option reproduce exactly."""
 
     def text_for(self, font: Font, index: int) -> str | None:
         """What to set in `font` for line `index`: the line, or its Nudi glyph codes."""
@@ -80,12 +83,15 @@ def make_sample(plan: Plan, index: int) -> dict[str, Any] | None:
     line_index = int(rng.integers(len(plan.lines)))
     source, line = plan.lines[line_index]
     size = int(rng.integers(*SIZES))
+    tracking = 0.0
+    if plan.tracking > 0 and rng.random() < 0.5:
+        tracking = float(rng.uniform(0.0, plan.tracking))
     for _ in range(3):
         design = designs[int(rng.integers(len(designs)))]
         options = [f for f in plan.fonts if f.design == design]
         font = options[int(rng.integers(len(options)))]
         glyphs = plan.text_for(font, line_index)
-        ink = render(font.face, glyphs, size) if glyphs is not None else None
+        ink = render(font.face, glyphs, size, tracking=tracking) if glyphs is not None else None
         if ink is not None:
             break
     else:
@@ -94,6 +100,8 @@ def make_sample(plan: Plan, index: int) -> dict[str, Any] | None:
     ghost = render(font.face, ghost_text, size) if ghost_text is not None else None
     profile = PROFILES[int(rng.choice(len(PROFILES), p=plan.profile_weights))]
     page, params = degrade(ink, profile, rng, ghost)
+    if tracking:
+        params["tracking"] = round(tracking, 3)
     buffer = io.BytesIO()
     Image.fromarray(to_uint8(page)).save(buffer, format="PNG")
     return {

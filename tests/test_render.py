@@ -2,10 +2,11 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 
 import numpy as np
+import pytest
 from conftest import FONTS, font_or_skip
 
 from kannada_ocr.fonts import design_key, digit_style
-from kannada_ocr.render import render, shape, shapes_kannada
+from kannada_ocr.render import blank_letters, render, shape, shapes_kannada
 
 
 def test_conjuncts_shape_to_fewer_glyphs(noto):
@@ -39,6 +40,48 @@ def test_render_refuses_a_blank_drawn_latin_character(noto, monkeypatch):
     monkeypatch.setattr(r, "_glyph", blank_for_question_mark)
     assert render(noto, "ಕನ್ನಡ?", 40) is None
     assert render(noto, "ಕನ್ನಡ", 40) is not None
+
+
+def test_render_refuses_a_kannada_letter_drawn_blank(noto, monkeypatch):
+    import kannada_ocr.render as r
+
+    real = r._glyph
+    blank = shape(noto, "ಡ")[0][0]
+
+    def blank_da(loaded, glyph_id):
+        bitmap, left, top = real(loaded, glyph_id)
+        return (np.zeros_like(bitmap), left, top) if glyph_id == blank else (bitmap, left, top)
+
+    monkeypatch.setattr(r, "_glyph", blank_da)
+    monkeypatch.setattr(r, "blank_letters", lambda face: frozenset())  # test the cluster rule alone
+    assert render(noto, "ಕನ್ನಡ", 40) is None
+    assert render(noto, "ಕನ್ನ", 40) is not None
+
+
+def test_zero_width_joiners_need_no_ink_but_a_zero_width_space_does(noto):
+    assert render(noto, "ಕನ್ನಡ\u200c ನಾಡು", 40) is not None
+    assert render(noto, "ಕನ್ನಡ\u200dನಾಡು", 40) is not None
+    # Lines like this were dropped before the cluster check, and synth-v1-ofl relies on it.
+    assert render(noto, "ಪೋಸ್ಟ್\u200bಮೆನ್", 40) is None
+
+
+def test_tracking_widens_the_line_only(noto):
+    plain, spread = render(noto, "ಕನ್ನಡ ನಾಡು", 40), render(noto, "ಕನ್ನಡ ನಾಡು", 40, tracking=0.1)
+    assert spread.shape[0] == plain.shape[0]
+    # 5 cluster boundaries in ಕ|ನ್ನ|ಡ| |ನಾ|ಡು, 4 pixels each at 40 pixels per em
+    assert spread.shape[1] - plain.shape[1] == pytest.approx(20, abs=2)
+
+
+def test_revival_fonts_draw_old_print_and_drop_blank_letters():
+    kittel = font_or_skip("revival", "Karnata F Kittel.otf")
+    wesleyan = font_or_skip("revival", "KarnataWesleyanMissionPress.ttf")
+    assert shapes_kannada(kittel) and shapes_kannada(wesleyan)
+    assert render(wesleyan, "ಕನ್ನಡ", 40) is not None
+    # Wesleyan maps these letters to glyphs that hold no ink.
+    assert blank_letters(wesleyan) == {"ಌ", "ಱ", "ಽ", "ೞ", "ೡ", "ಁ", "಼", "ೢ", "ೣ", "ೳ"}
+    assert render(wesleyan, "ಬಾೞ್", 40) is None
+    assert not blank_letters(kittel)
+    assert render(kittel, "ಱ", 40) is not None
 
 
 def test_legacy_nudi_font_fails_the_kannada_check():

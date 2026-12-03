@@ -1,0 +1,47 @@
+{
+ "model": "tesseract-5.5.5-kan_ft_ofl4",
+ "set": "mile-pages",
+ "split": "test",
+ "transform": null,
+ "sampled_from": 190,
+ "date": "2026-12-03",
+ "seconds_per_item": 1.663,
+ "items": 30,
+ "cer": 0.05498741346758968,
+ "wer": 0.2417655910382879,
+ "aer": 0.0749236489178064,
+ "chars": {
+  "edits": 2796,
+  "reference": 50848
+ },
+ "words": {
+  "edits": 1446,
+  "reference": 5981
+ },
+ "aksharas": {
+  "edits": 2257,
+  "reference": 30124
+ },
+ "wrong_script_items": 0,
+ "cer_by_group": {
+  "Kan_034": 0.0216,
+  "Kan_035": 0.0195,
+  "Kan_046": 0.0105,
+  "Kan_052": 0.0082,
+  "Kan_167": 0.0336,
+  "Kan_168": 0.0055,
+  "Kan_169": 0.2072,
+  "Kan_176": 0.0274,
+  "Kan_177": 0.0195,
+  "Kan_178": 0.026,
+  "Kan_179": 0.0526,
+  "Kan_202": 0.0569,
+  "Kan_212": 0.0347,
+  "Kan_213": 0.0544,
+  "Kan_218": 0.0375,
+  "Kan_259": 0.0744,
+  "Kan_327": 0.0575,
+  "Kan_344": 0.0276,
+  "Kan_347": 0.0709
+ }
+}
