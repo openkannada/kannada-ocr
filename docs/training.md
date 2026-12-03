@@ -1,37 +1,38 @@
 # Fine-tuning Tesseract for Kannada
 
-This recipe fine-tunes the `kan` model from tessdata_best on a CPU with tesstrain. It costs nothing to run. Training runs in rounds and stops when the dev score stops improving, or at a wall-clock limit, and a rerun resumes after the last finished round. The defaults build `kan_ft_ofl3`, release v0.2.0. It is the `kan_ft_ofl2` recipe (release v0.1.0) without the books in `sources/excluded-training-books.json`.
+This recipe fine-tunes the `kan` model from tessdata_best on a CPU with tesstrain. It costs nothing to run. Training runs in rounds and stops when the dev score stops improving, or at a wall-clock limit, and a rerun resumes after the last finished round. The defaults build `kan_ft_ofl4`, the release candidate for v0.3.0. It is the `kan_ft_ofl3` recipe (release v0.2.0) plus synthetic lines set in 2 revivals of old Kannada metal type, and `kan_ft_ofl3` is the `kan_ft_ofl2` recipe (release v0.1.0) without the books in `sources/excluded-training-books.json`.
 
 ## Steps
 
 First follow the setup in the README: the `kocr-text` build, `kan.traineddata` in `data/tessdata`, the MILE clones and the 2 text dumps. Training also needs Tesseract's training tools (`lstmtraining`, `combine_tessdata`, `dawg2wordlist`). Homebrew's `tesseract` includes them; on Linux they need a Tesseract build with the training tools.
 
 ```sh
-uv run kocr fonts                      # the 10 OFL font families
+uv run kocr fonts                      # the 10 OFL font families and the 2 revival fonts
 uv run kocr bench                      # the evaluation sets; their dev books score each round
 uv run kocr corpus                     # text lines for rendering
 uv run kocr synth --name synth-v0 --count 17700
 uv run kocr synth --name synth-v1-ofl --seed 1 --profile-weights 0.1 0.3 0.6 --count 40000
+uv run kocr synth --name synth-v2-revival --seed 2 --profile-weights 0.1 0.3 0.6 --count 30000 --fonts revival --tracking 0.1
 uv run kocr wslines --fetch-only --pages-per-book 120                                 # 1 request per second
 uv run kocr wslines --pages-per-book 120 --name wikisource-lines-120                  # Tesseract finds the lines
-./scripts/train-tesseract.sh           # ground truth, tesstrain, training in rounds, then data/tessdata/kan_ft_ofl3.traineddata
-./scripts/eval-tesseract-ft.sh kan_ft_ofl3   # dev sets next to the start model, then the test sets
+./scripts/train-tesseract.sh           # ground truth, tesstrain, training in rounds, then data/tessdata/kan_ft_ofl4.traineddata
+./scripts/eval-tesseract-ft.sh kan_ft_ofl4   # dev sets next to the start model, then the test sets
 uv run kocr report
 ```
 
-These steps follow the `kan_ft_ofl3` recipe, and the result will be close to it, though not identical. `kan_ft_ofl3` and `kan_ft_ofl2` used the 17,608 OFL lines of a `synth-v0` of 49,581 lines rendered with `--fonts unicode`, which also needs `kocr fonts --kagapa`. `--fonts ofl`, now the default, renders every line in an OFL font, so `--count 17700` gives about as many OFL lines, in different samples, under the same license. `kocr tesstrain-gt` takes every OFL line of each synthetic set.
+These steps follow the `kan_ft_ofl4` recipe, and the result will be close to it, though not identical. `kan_ft_ofl4`, `kan_ft_ofl3` and `kan_ft_ofl2` used the 17,608 OFL lines of a `synth-v0` of 49,581 lines rendered with `--fonts unicode`, which also needs `kocr fonts --kagapa`. `--fonts ofl`, now the default, renders every line in an OFL font, so `--count 17700` gives about as many OFL lines, in different samples, under the same license. `kocr tesstrain-gt` takes every OFL line of each synthetic set.
 
 `train-tesseract.sh` reads these environment variables:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `MODEL` | `kan_ft_ofl3` | model name; the result is `data/tessdata/$MODEL.traineddata` |
+| `MODEL` | `kan_ft_ofl4` | model name; the result is `data/tessdata/$MODEL.traineddata` |
 | `LEARNING_RATE` | `stored` | `lstmtraining` learning rate, or `stored` for the rate stored in the start model |
 | `ROUND_LINES` | 10000 | training lines per round; the model is scored on dev after each one |
 | `MAX_ROUNDS` | 12 | most rounds to train |
 | `PATIENCE` | 2 | stop after this many rounds without a dev gain of 0.1 points of CER |
 | `TRAIN_SECONDS` | 21600 | wall-clock limit for 1 run of `kocr tesstune` |
-| `GT_ARGS` | none | extra `kocr tesstrain-gt` options; its defaults are `--lines wikisource-lines-120 --synth synth-v0 synth-v1-ofl --kagapa 0` |
+| `GT_ARGS` | `--synth synth-v0 synth-v1-ofl synth-v2-revival` | `kocr tesstrain-gt` options; its own defaults are `--lines wikisource-lines-120 --synth synth-v0 synth-v1-ofl --kagapa 0`, the `kan_ft_ofl3` mix |
 | `MAKE` | `gmake` | GNU make 4.2 or newer; `make` on most Linux systems |
 
 The script needs GNU make 4.2 or newer: `brew install make` on macOS gives `gmake`. It clones tesstrain into `data/tools/tesstrain` and checks out commit `405346a3a67d8e4e049341d1da6a4b752e0b8351` (Apache 2.0). `kocr tesstrain-gt` downloads 3 langdata files from `tesseract-ocr/langdata_lstm` at commit `07930fd9f246622c26eb5de794d9212ceac432d3` through the polite HTTP client.
@@ -43,7 +44,7 @@ The script needs GNU make 4.2 or newer: `brew install make` on macOS gives `gmak
 `sources/excluded-training-books.json` lists books that must not be trained on. It holds ಸಂದೇಶದ ಕಥೆಗಳು (2001), which `kan_ft_ofl2` in release v0.1.0 was trained on; its public-domain tag on Commons is probably wrong. The next release is retrained without it, with the same recipe under a new model name:
 
 ```sh
-./scripts/train-tesseract.sh   # MODEL defaults to kan_ft_ofl3: ground truth without excluded books, then training in rounds
+MODEL=kan_ft_ofl3 GT_ARGS="--synth synth-v0 synth-v1-ofl" ./scripts/train-tesseract.sh   # ground truth without excluded books, then training in rounds
 ./scripts/eval-tesseract-ft.sh kan_ft_ofl3
 uv run kocr report
 ```
@@ -55,13 +56,14 @@ uv run kocr report
 
 ## Training data
 
-The defaults, which `kan_ft_ofl3` used. `kan_ft_ofl2` also had the excluded book's 1659 lines, for 94,973 Wikisource lines.
+The defaults, which `kan_ft_ofl4` used. `kan_ft_ofl3` had the same without `synth-v2-revival`, and `kan_ft_ofl2` also had the excluded book's 1659 lines, for 94,973 Wikisource lines.
 
 | Source | Lines | Use |
 |---|---|---|
 | `wikisource-lines-120`: Wikisource lines from books outside the benchmark, less excluded books | all, 93,314 | training |
 | `synth-v0` lines in the 10 OFL font families, with scan and letterpress damage | all, 17,608 | training |
 | `synth-v1-ofl`, OFL fonts, 60% letterpress damage | all, 39,964 | training |
+| `synth-v2-revival`, the 2 revival fonts, 60% letterpress damage, letter spacing on half the lines | all, 29,237 | training |
 | Wikisource lines from the benchmark's dev books | all, 1235 | checkpoint evaluation |
 | `mile-lines` dev split | 300 sampled | checkpoint evaluation |
 
@@ -79,7 +81,7 @@ The labels are only as good as the proofreading. In a visual check of 16 aligned
 
 ### Labels for Tesseract
 
-Labels are put in the canonical form of kannadi's normalization profile, which removes a ZWNJ after a word-final virama, turns a ZWJ between a virama and a consonant into ZWNJ, and writes the non-arkavattu ರ as ರ + ZWJ + virama; then they are put in the units Tesseract's Kannada unicharset can encode. A virama that is not followed by a consonant gets a ZWNJ after it (U+0CCD U+200C), which is how that unicharset writes an explicit virama; `lstmtraining` cannot encode a bare one. A ZWNJ between a virama and a consonant is dropped, since it cannot be encoded either. In a 400-line smoke test the first rule cut the skipped lines from 21% to 1.3%, mostly English loanwords that end in a consonant. Scoring removes ZWNJ, so neither change alters what is scored. Before the next training run, check that the unicharset encodes ರ + ZWJ + virama, which labels can hold since kannadi 93fa091; the models up to `kan_ft_ofl3` were trained before that.
+Labels are put in the canonical form of kannadi's normalization profile, which removes a ZWNJ after a word-final virama, turns a ZWJ between a virama and a consonant into ZWNJ, and writes the non-arkavattu ರ as ರ + ZWJ + virama; then they are put in the units Tesseract's Kannada unicharset can encode. A virama that is not followed by a consonant gets a ZWNJ after it (U+0CCD U+200C), which is how that unicharset writes an explicit virama; `lstmtraining` cannot encode a bare one. A ZWNJ between a virama and a consonant is dropped, since it cannot be encoded either. In a 400-line smoke test the first rule cut the skipped lines from 21% to 1.3%, mostly English loanwords that end in a consonant. Scoring removes ZWNJ, so neither change alters what is scored. Labels can hold ರ + ZWJ + virama since kannadi 93fa091; the models up to `kan_ft_ofl3` were trained before that. The `kan_ft_ofl4` unicharset encodes ZWJ + virama as 1 unit, so those labels train.
 
 ### From lines to `.lstmf`
 
@@ -219,4 +221,39 @@ On the full sets `kan_ft_ofl3` scores 3.2% on `mile-lines`, 18.3% on `degraded-w
 By book, in page mode 4, it is better than `kan` on 17 of the 18 old-print books and ties on the 18th, and better than dots.mocr on 11 of 18. Against `kan_ft_ofl2` it is better on 5, worse on 11 and level on 2. The worse ones are within 0.4 points, and ಇಂದ್ರವಜ್ರ is 0.7 points better. On MILE it is better than `kan` on 24 of 26 line books and 15 of 19 page books.
 
 `kan_ft_ofl3` scores a little lower than `kan_ft_ofl2`. Part of the gap may be run-to-run variance: the learning-rate sweep for `kan_ft_ofl2` gave runs up to 0.13 points of dev CER apart, but the recipe was not repeated with another seed, so this is not measured. `kan_ft_ofl3` is released as v0.2.0 because its training data no longer includes a book whose license is in doubt.
+
+## The `kan_ft_ofl4` run
+
+`kan_ft_ofl4` adds synthetic lines set in old type to the `kan_ft_ofl3` recipe. Everything else is the same: start model, stored learning rate, Wikisource lines and the 2 earlier synthetic sets. It ran on 2026-12-03 with the defaults of `train-tesseract.sh`.
+
+Why old type: on the 118 old-print pages of the [Kannada OCR benchmark](https://github.com/openkannada/kannada-ocr-benchmark), `kan_ft_ofl3` got 7.4% of characters wrong. Wrong consonants were the largest kind of error (19%), then inserted spaces (16%), then errors next to a virama, in conjuncts (15%). ಶ read as ಕ alone was 126 errors, mostly in 5 books printed from 1913 to 1916. ೞ and ಱ were rare, 7 characters in all. The Google fonts are modern designs, and the Wikisource training books were printed from 1951 on, so the model had never seen 19th-century letterforms.
+
+- `synth-v2-revival`: 29,237 lines rendered with `--seed 2 --profile-weights 0.1 0.3 0.6 --count 30000 --fonts revival --tracking 0.1`. 15,349 are set in Karnata F Kittel and 13,888 in Karnata Wesleyan Mission Press. 17,575 have letterpress damage, 8887 scan damage and 2775 none. Half have up to 0.1 em of extra letter spacing. 763 lines were skipped for missing or blank glyphs, mostly punctuation the revival fonts lack.
+- Training lines: 93,314 Wikisource lines, 17,608 `synth-v0` OFL lines, 39,964 `synth-v1-ofl` lines and the 29,237 new ones, 180,123 in all, in 451 packs.
+- Mean dev CER by round: 6.40% at 10,000 lines, 6.23% at 20,000, 6.14% at 30,000, 6.08% at 40,000 and 6.16% at 50,000. Rounds 4 and 5 did not beat round 3 by 0.1 points, so training stopped, and round 4, at 40,000 lines, became the model. On its dev sets it scored 3.41% on `mile-lines` and 8.74% on `wikisource-old`, against 3.55% and 8.92% for `kan_ft_ofl3`'s best round.
+- The run took 2 hours 24 minutes, from rendering the new set to the last test set, on a machine shared with other jobs.
+
+Test split, all on Tesseract 5.5.5 except the line and word rows of `kan_ft_ofl3`, which are from 5.5.4:
+
+| Set | `kan` | `kan_ft_ofl3` | `kan_ft_ofl4` | dots.mocr |
+|---|---|---|---|---|
+| mile-lines, 600 lines | 3.8% | 2.8% | 2.7% | **2.0%** |
+| degraded-words, 400 words | 24.4% | 17.0% | **14.8%** | 29.1% |
+| wikisource-old, 60 pages, psm 4 | 8.7% | 5.9% | **5.8%** | 7.0% |
+| mile-pages, 30 pages, psm 3 | 7.3% | 5.4% | 5.5% | **4.3%** |
+
+On the full sets `kan_ft_ofl4` scores 3.1% on `mile-lines`, 15.8% on `degraded-words`, 6.8% on `wikisource-old` in page mode 4 and 5.7% on `mile-pages`. Against `kan_ft_ofl3` on the same Tesseract that is 0.1 points better, 2.5 better, 0.2 better and level. WER on degraded words fell from 84.1% to 73.9%.
+
+On the Kannada OCR benchmark, page mode 4, `kan_ft_ofl4` minus `kan_ft_ofl3`, both on Tesseract 5.5.5, in points of CER with 95% intervals from resampling books:
+
+| Subset | Pages | CER difference | WER difference |
+|---|---|---|---|
+| modern | 37 | -0.04 [-0.12, 0.12] | -0.2 [-0.7, 0.6] |
+| old | 118 | -0.43 [-0.71, -0.21] | -2.6 [-3.7, -1.6] |
+| degraded | 80 | -0.23 [-0.59, 0.01] | -1.2 [-2.6, -0.1] |
+| all | 235 | -0.29 [-0.52, -0.13] | -1.7 [-2.5, -1.0] |
+
+The rule for releasing it was set before the run: the interval on old print must lie below 0, and the interval on modern print must not show it worse. Both hold. Page mode 3 gives the same picture: -0.42 [-0.72, -0.19] on old print.
+
+What changed on the Kannada OCR benchmark's old print, in errors: ಶ read as ಕ fell from 126 to 57, wrong consonants from 1884 to 1618, errors next to a virama from 1526 to 1233, and inserted spaces from 1629 to 1522. Deleted spaces rose from 425 to 487, and ಆ read as ಅ from 49 to 64. Books printed before 1900 went from 6.2% to 5.5%. By book, it is better on 24 of 33 old-print books and worse on 8, by at most 0.4 points.
 

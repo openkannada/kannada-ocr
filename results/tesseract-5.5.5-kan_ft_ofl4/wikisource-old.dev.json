@@ -1,0 +1,32 @@
+{
+ "model": "tesseract-5.5.5-kan_ft_ofl4",
+ "set": "wikisource-old",
+ "split": "dev",
+ "transform": null,
+ "sampled_from": 32,
+ "date": "2026-12-03",
+ "seconds_per_item": 0.911,
+ "items": 32,
+ "cer": 0.09729350116147156,
+ "wer": 0.40376331897528905,
+ "aer": 0.12715527046085257,
+ "chars": {
+  "edits": 3602,
+  "reference": 37022
+ },
+ "words": {
+  "edits": 1781,
+  "reference": 4411
+ },
+ "aksharas": {
+  "edits": 2795,
+  "reference": 21981
+ },
+ "wrong_script_items": 0,
+ "cer_by_group": {
+  "Daaminii.pdf": 0.2066,
+  "ಉಮರನ ಒಸಗೆ.djvu": 0.0461,
+  "ಕೋಟಿ ಚೆನ್ನಯ-ಪಂಜೆ ಮಂಗೇಶರಾವ್.pdf": 0.0317,
+  "ಸುವರ್ಣಸುಂದರಿ.djvu": 0.064
+ }
+}
