@@ -38,7 +38,8 @@ class Font:
     encoding: str = "unicode"
     """"unicode", or "nudi" for legacy fonts that take Nudi and Baraha ANSI glyph codes."""
     group: str = "google"
-    """The `fonts.json` section: "google", "revival" (revivals of old metal type) or "nudi"."""
+    """The `fonts.json` section: "google", "revival" (revivals of old metal type) or "nudi", or
+    "legacy" for the legacy Nudi fonts."""
 
 
 def design_key(stem: str) -> str:
@@ -100,6 +101,7 @@ def legacy_inventory(fonts_dir: Path, catalog: Path = CATALOG, log=print) -> lis
                 KAGAPA,
                 legacy_digit_style(face),
                 "nudi",
+                group="legacy",
             )
         )
     log(f"{len(fonts)} legacy fonts in {len({f.design for f in fonts})} designs")

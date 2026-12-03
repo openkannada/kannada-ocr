@@ -125,6 +125,23 @@ def test_sets_made_without_tracking_still_reproduce(noto):
     )
 
 
+def test_tracking_reaches_the_renderer(noto, monkeypatch):
+    from kannada_ocr import synth
+
+    seen = []
+    real = synth.render
+
+    def spy(*args, tracking=0.0, **kwargs):
+        seen.append(tracking)
+        return real(*args, tracking=tracking, **kwargs)
+
+    monkeypatch.setattr(synth, "render", spy)
+    plan = Plan(lines=[("w", "ಕನ್ನಡ ನಾಡು ನುಡಿ")], fonts=[font(noto)], seed=2, tracking=0.1)
+    params = [json.loads(make_sample(plan, i)["degradation"]) for i in range(20)]
+    assert [round(t, 3) for t in seen if t] == [p["tracking"] for p in params if "tracking" in p]
+    assert any(seen)
+
+
 def test_tracking_spreads_some_lines_and_records_it(noto):
     plan = Plan(lines=[("w", "ಕನ್ನಡ ನಾಡು ನುಡಿ")], fonts=[font(noto)], seed=2, tracking=0.1)
     params = [json.loads(make_sample(plan, i)["degradation"]) for i in range(40)]

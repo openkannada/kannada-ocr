@@ -55,8 +55,9 @@ Training data and credits:
   revivals of 19th-century Kannada metal type published by the Sanchaya
   project, Karnata F Kittel (https://github.com/sanchaya/karnata-f-kittel-font,
   copyright 2022 Prashant Pandit) and Karnata Wesleyan Mission Press
-  (https://github.com/sanchaya/karnata-wesleyan-mission-press-typeface).
-  fonts.json pins each file by commit and SHA-256. The license covers the
+  (https://github.com/sanchaya/karnata-wesleyan-mission-press-typeface,
+  copyright 2026 The karnata-gtn-typeface Project Authors). fonts.json pins
+  each revival font file by commit and SHA-256. The license covers the
   fonts; the rendered images are not font software.
 - 3 files of https://github.com/tesseract-ocr/langdata_lstm (commit
   07930fd9f246622c26eb5de794d9212ceac432d3), under the Apache License 2.0:

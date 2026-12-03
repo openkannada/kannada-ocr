@@ -112,9 +112,8 @@ def test_revival_fonts_are_kept_only_when_their_hash_matches(tmp_path):
     assert not (tmp_path / "other" / "revival" / "Old Type.otf").exists()
 
 
-@pytest.mark.parametrize(("choice", "groups"), [("ofl", {"google"}), ("revival", {"revival"})])
-def test_font_choices_pick_their_groups(tmp_path, monkeypatch, choice, groups):
-    from kannada_ocr import corpus, synth
+def fake_synth(tmp_path, monkeypatch, inventory):
+    from kannada_ocr import corpus, synth, text
 
     def make(group):
         return fonts.Font(
@@ -122,16 +121,46 @@ def test_font_choices_pick_their_groups(tmp_path, monkeypatch, choice, groups):
         )
 
     seen = {}
+    (tmp_path / "fonts" / "nudi").mkdir(parents=True)
     monkeypatch.setattr(corpus, "read_lines", lambda _: [("w", "ಕ")])
-    monkeypatch.setattr(
-        fonts, "inventory", lambda _: [make("google"), make("revival"), make("nudi")]
-    )
+    monkeypatch.setattr(fonts, "inventory", lambda _: [make(g) for g in inventory])
+    monkeypatch.setattr(fonts, "legacy_inventory", lambda _: [make("legacy")])
+    monkeypatch.setattr(text, "to_nudi", lambda lines: lines)
     summary = dict.fromkeys(("samples", "skipped_missing_glyphs", "bytes", "stopped_early"), 0)
     monkeypatch.setattr(synth, "generate", lambda plan, *a, **k: seen.update(plan=plan) or summary)
     monkeypatch.setattr(synth, "preview", lambda *a: None)
-    cli.main(["--data", str(tmp_path), "synth", "--fonts", choice, "--tracking", "0.1"])
+    return seen
+
+
+@pytest.mark.parametrize(
+    ("choice", "groups"),
+    [
+        ("ofl", {"google"}),
+        ("revival", {"revival"}),
+        ("unicode", {"google", "nudi"}),
+        ("all", {"google", "nudi", "legacy"}),
+        ("legacy", {"legacy"}),
+    ],
+)
+def test_font_choices_pick_their_groups(tmp_path, monkeypatch, choice, groups):
+    seen = fake_synth(tmp_path, monkeypatch, ["google", "revival", "nudi"])
+    cli.main(["--data", str(tmp_path), "synth", "--fonts", choice])
     assert {f.group for f in seen["plan"].fonts} == groups
+
+
+def test_tracking_reaches_the_plan_for_shaped_fonts_only(tmp_path, monkeypatch):
+    seen = fake_synth(tmp_path, monkeypatch, ["google", "revival", "nudi"])
+    cli.main(["--data", str(tmp_path), "synth", "--fonts", "revival", "--tracking", "0.1"])
     assert seen["plan"].tracking == 0.1
+    for choice in ("legacy", "all"):
+        with pytest.raises(SystemExit, match="legacy"):
+            cli.main(["--data", str(tmp_path), "synth", "--fonts", choice, "--tracking", "0.1"])
+
+
+def test_revival_needs_the_revival_fonts(tmp_path, monkeypatch):
+    fake_synth(tmp_path, monkeypatch, ["google", "nudi"])
+    with pytest.raises(SystemExit, match="revival fonts"):
+        cli.main(["--data", str(tmp_path), "synth", "--fonts", "revival"])
 
 
 def test_the_catalog_pins_every_revival_font_and_names_its_license():
@@ -143,3 +172,12 @@ def test_the_catalog_pins_every_revival_font_and_names_its_license():
             "/raw/" in url and len(url.split("/raw/")[1].split("/")[0]) == 40
             for url in family["files"]
         )
+
+
+def test_legacy_fonts_have_their_own_group():
+    from conftest import FONTS
+
+    legacy = fonts.legacy_inventory(FONTS, log=lambda *a: None)
+    if not legacy:
+        pytest.skip("the legacy Nudi fonts are not downloaded; run `uv run kocr fonts --kagapa`")
+    assert {f.group for f in legacy} == {"legacy"}

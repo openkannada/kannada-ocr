@@ -242,7 +242,7 @@ Test split, all on Tesseract 5.5.5 except the line and word rows of `kan_ft_ofl3
 | wikisource-old, 60 pages, psm 4 | 8.7% | 5.9% | **5.8%** | 7.0% |
 | mile-pages, 30 pages, psm 3 | 7.3% | 5.4% | 5.5% | **4.3%** |
 
-On the full sets `kan_ft_ofl4` scores 3.1% on `mile-lines`, 15.8% on `degraded-words`, 6.8% on `wikisource-old` in page mode 4 and 5.7% on `mile-pages`. Against `kan_ft_ofl3` on the same Tesseract that is 0.1 points better, 2.5 better, 0.2 better and level. WER on degraded words fell from 84.1% to 73.9%.
+On the full sets `kan_ft_ofl4` scores 3.1% on `mile-lines`, 15.8% on `degraded-words`, 6.8% on `wikisource-old` in page mode 4 and 5.7% on `mile-pages`. Against `kan_ft_ofl3` that is 0.1 points better, 2.5 better, 0.2 better and level; the page sets compare both on Tesseract 5.5.5, and the line and word sets compare with `kan_ft_ofl3` on 5.5.4. WER on degraded words fell from 84.1% to 73.9%.
 
 On the Kannada OCR benchmark, page mode 4, `kan_ft_ofl4` minus `kan_ft_ofl3`, both on Tesseract 5.5.5, in points of CER with 95% intervals from resampling books:
 

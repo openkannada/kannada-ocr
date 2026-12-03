@@ -94,6 +94,10 @@ def _blank_clusters(text: str, clusters: list[int], inked: set[int]) -> bool:
 
 
 LETTERS = [chr(c) for c in [*range(0x0C85, 0x0CBA), 0x0CBD, 0x0CDE, *range(0x0CE0, 0x0CE2)]]
+MARKS = [
+    chr(c) for c in [*range(0x0C81, 0x0C84), *range(0x0CBE, 0x0CCE), 0x0CD5, 0x0CD6, 0x0CE2, 0x0CE3]
+]
+"""Signs that join a consonant's cluster, so a blank one hides behind the consonant's ink."""
 """Kannada vowels, consonants, the avagraha, ೞ and the long vocalic vowels: each must draw ink."""
 
 
@@ -109,6 +113,12 @@ def blank_letters(face: FontFace) -> frozenset[str]:
         ids, _, _ = _shape(face, letter)
         if all(ids) and not any(_glyph(loaded, g)[0].any() for g in ids):
             blank.add(letter)
+    base = set(_shape(face, "ಕ")[0])
+    for mark in MARKS:
+        ids, _, _ = _shape(face, "ಕ" + mark)
+        added = [g for g in ids if g not in base]
+        if all(ids) and added and not any(_glyph(loaded, g)[0].any() for g in added):
+            blank.add(mark)
     return frozenset(blank)
 
 
