@@ -32,13 +32,14 @@ MIN_LETTERS = 6
 RESAMPLES = 2000
 VOWELS = {"A", "AA", "I", "II", "U", "UU", "E", "EE", "AI", "O", "OO", "AU"}
 JOINERS = {0x200C: None, 0x200D: None}
-"""The scorer leaves joiners out (rule S2 of the normalization profile), so the classes do too."""
+"""The scorer leaves joiners out (rule S2 of the normalization profile), so matching and the
+error classes do too."""
 
 
 def char_class(c: str) -> str:
     if c == " ":
         return "space"
-    if not "ಀ" <= c <= "೿":
+    if not "\u0c80" <= c <= "\u0cff":
         return "digit" if c.isdigit() else "other"
     name = unicodedata.name(c, "")
     for word, label in (
@@ -59,18 +60,21 @@ def char_class(c: str) -> str:
 def lines_of(root: Path, page: str) -> list[str]:
     gt = (root / "gt" / f"{page}.pdf.txt").read_text(encoding="utf-8").splitlines()
     lines = [project(line, "kn") for line in gt]
-    return [line for line in lines if sum("ಀ" <= c <= "೿" for c in line) >= MIN_LETTERS]
+    return [line for line in lines if sum("\u0c80" <= c <= "\u0cff" for c in line) >= MIN_LETTERS]
 
 
 def run(root: Path, pages: list[str], refs: dict[str, list[str]], path: str, fix: bool) -> dict:
     ids, hyps = [], []
     for page in pages:
         ocr = root / "ocr" / path / f"{page}.txt"
-        hyp = ocr.read_text(encoding="utf-8") if ocr.exists() else ""
-        hyp_page = project(clean(hyp) if fix else hyp, "kn")
+        if not ocr.exists():
+            raise SystemExit(f"{ocr} is missing; run ocr.py first")
+        hyp = ocr.read_text(encoding="utf-8")
+        lines = [project(line, "kn") for line in (clean(hyp) if fix else hyp).splitlines()]
+        hyp_page = " ".join(text.normalize([line for line in lines if line])).translate(JOINERS)
         for i, line in enumerate(refs[page]):
             ids.append(f"{page}:{i}")
-            hyps.append(closest_stretch(line, hyp_page))
+            hyps.append(closest_stretch(line.translate(JOINERS), hyp_page))
     flat = [line for page in pages for line in refs[page]]
     hyps = text.normalize(hyps)
     result = text.score(list(zip(ids, flat, hyps, strict=True)))

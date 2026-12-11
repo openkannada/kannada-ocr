@@ -216,7 +216,10 @@ def cmd_clean(args: argparse.Namespace) -> None:
     from .cleanup import clean
 
     for path in args.files:
-        path.write_text(clean(path.read_text(encoding="utf-8")), encoding="utf-8")
+        with path.open(encoding="utf-8", newline="") as f:
+            fixed = clean(f.read())
+        with path.open("w", encoding="utf-8", newline="") as f:
+            f.write(fixed)
     if not args.files:
         sys.stdout.write(clean(sys.stdin.read()))
 

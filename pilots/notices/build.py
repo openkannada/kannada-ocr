@@ -48,17 +48,25 @@ def read_tsv(path: Path) -> list[dict[str, str]]:
 
 def missing_legacy_fonts(pdf: Path) -> list[str]:
     """Legacy Kannada fonts the page uses without embedding them."""
-    rows = subprocess.run(["pdffonts", str(pdf)], capture_output=True, text=True, check=True)
+    out = subprocess.run(["pdffonts", str(pdf)], capture_output=True, text=True, check=True)
+    return unembedded_legacy(out.stdout)
+
+
+def unembedded_legacy(listing: str) -> list[str]:
+    """The legacy Kannada fonts that `pdffonts` lists as not embedded. A name can hold spaces,
+    so it is cut at the width of the first column of dashes."""
+    rows = listing.splitlines()
+    width = len(rows[1].split()[0])
     missing = []
-    for row in rows.stdout.splitlines()[2:]:
-        cells = row.split()
-        if len(cells) >= 7 and cells[-5] == "no" and LEGACY_FONT.search(cells[0]):
-            missing.append(cells[0])
+    for row in rows[2:]:
+        name, cells = row[:width].strip(), row[width:].split()
+        if len(cells) >= 6 and cells[-5] == "no" and LEGACY_FONT.search(name):
+            missing.append(name)
     return missing
 
 
 def kannada_counts(text: str) -> tuple[int, float]:
-    kannada = sum("ಀ" <= c <= "೿" for c in text)
+    kannada = sum("\u0c80" <= c <= "\u0cff" for c in text)
     latin = sum(c.isascii() and c.isalpha() for c in text)
     return kannada, kannada / (kannada + latin + 1)
 
@@ -92,6 +100,8 @@ def page_count(pdf: Path) -> int:
 
 
 def convert(root: Path, kannadi: str, pages: list[str]) -> None:
+    """Converts the pages kannadi has not converted yet. Status 2 means a file could not be
+    converted; such a page has no text and does not qualify, so only a crash is an error."""
     todo = [
         str(root / "pages" / f"{p}.pdf")
         for p in pages
@@ -99,7 +109,12 @@ def convert(root: Path, kannadi: str, pages: list[str]) -> None:
     ]
     if todo:
         (root / "gt").mkdir(exist_ok=True)
-        subprocess.run([kannadi, "to-unicode", "--out", str(root / "gt"), *todo], check=False)
+        done = subprocess.run([kannadi, "to-unicode", "--out", str(root / "gt"), *todo])
+        if done.returncode not in (0, 1, 2):
+            raise SystemExit(f"kannadi stopped with status {done.returncode}")
+    lost = [p for p in pages if not (root / "gt" / f"{p}.pdf.txt").exists()]
+    if lost:
+        print(f"kannadi wrote no text for {len(lost)} of {len(pages)} pages: {' '.join(lost)}")
 
 
 def render(root: Path, page: str) -> None:
@@ -123,7 +138,10 @@ def render(root: Path, page: str) -> None:
 def pick(root: Path, kannadi: str) -> list[dict[str, str]]:
     candidates = []
     for doc in read_tsv(HERE / "documents.tsv"):
-        last = min(FIRST_PAGES, page_count(root / "pdf" / f"{doc['doc']}.pdf"))
+        pdf = root / "pdf" / f"{doc['doc']}.pdf"
+        if not pdf.exists():
+            raise SystemExit(f"{pdf} is missing; run fetch.py first")
+        last = min(FIRST_PAGES, page_count(pdf))
         if not last:
             continue
         split(root, doc["doc"], 1, last)
@@ -133,6 +151,8 @@ def pick(root: Path, kannadi: str) -> list[dict[str, str]]:
     for page in candidates:
         if kannada := qualifies(root, page):
             per_doc[page.rsplit("-p", 1)[0]].append((kannada, page))
+    if not per_doc:
+        raise SystemExit("no page qualifies; pages.tsv is left as it was")
     rows = []
     for doc in per_doc:
         for kannada, page in sorted(per_doc[doc], key=lambda x: -x[0])[:PER_DOCUMENT]:

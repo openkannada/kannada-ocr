@@ -22,6 +22,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 VARIANTS = ("clean", "scan")
 MODELS = ("kan", "kan_ft_ofl4")
+PAGE_SECONDS = 600
 
 
 def read(image: Path, out: Path, tessdata: Path, model: str) -> None:
@@ -29,7 +30,7 @@ def read(image: Path, out: Path, tessdata: Path, model: str) -> None:
     command = ["tesseract", str(image), str(out.with_suffix("")), "--tessdata-dir", str(tessdata)]
     command += ["-l", model, "--oem", "1", "--psm", "3"]
     env = {**os.environ, "OMP_THREAD_LIMIT": "1"}
-    subprocess.run(command, capture_output=True, env=env, check=True)
+    subprocess.run(command, capture_output=True, env=env, check=True, timeout=PAGE_SECONDS)
 
 
 def main() -> int:
@@ -37,7 +38,7 @@ def main() -> int:
     parser.add_argument("--tessdata", type=Path, required=True)
     parser.add_argument("--data", type=Path, default=Path("data"))
     parser.add_argument("--model", action="append")
-    parser.add_argument("--workers", type=int, default=2)
+    parser.add_argument("--workers", type=int, default=2, choices=range(1, 5))
     args = parser.parse_args()
     root = args.data / "pilots" / "notices"
     with (HERE / "pages.tsv").open(encoding="utf-8", newline="") as f:
@@ -49,7 +50,7 @@ def main() -> int:
         for page in pages
     ]
     todo = [job for job in jobs if not job[1].exists()]
-    with ThreadPoolExecutor(min(args.workers, 4)) as pool:
+    with ThreadPoolExecutor(args.workers) as pool:
         list(pool.map(lambda job: read(job[0], job[1], args.tessdata, job[2]), todo))
     print(f"read {len(todo)} of {len(jobs)} page images")
     return 0

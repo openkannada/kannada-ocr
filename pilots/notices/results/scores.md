@@ -2,18 +2,18 @@
 
 | Images | Model | Cleanup | CER | WER | Akshara error rate |
 |---|---|---|---|---|---|
-| clean | kan | no | 2.33% | 9.88% | 3.58% |
-| clean | kan | yes | 2.12% | 8.61% | 2.91% |
-| clean | kan_ft_ofl4 | no | 1.75% | 6.95% | 2.33% |
-| clean | kan_ft_ofl4 | yes | 1.74% | 6.91% | 2.31% |
-| scan | kan | no | 4.65% | 14.34% | 6.08% |
-| scan | kan | yes | 4.50% | 13.42% | 5.60% |
-| scan | kan_ft_ofl4 | no | 4.02% | 11.71% | 4.90% |
-| scan | kan_ft_ofl4 | yes | 4.00% | 11.63% | 4.88% |
+| clean | kan | no | 2.31% | 9.81% | 3.56% |
+| clean | kan | yes | 2.07% | 8.35% | 2.75% |
+| clean | kan_ft_ofl4 | no | 1.74% | 6.92% | 2.32% |
+| clean | kan_ft_ofl4 | yes | 1.74% | 6.91% | 2.32% |
+| scan | kan | no | 4.64% | 14.27% | 6.06% |
+| scan | kan | yes | 4.47% | 13.26% | 5.49% |
+| scan | kan_ft_ofl4 | no | 4.01% | 11.61% | 4.88% |
+| scan | kan_ft_ofl4 | yes | 4.00% | 11.60% | 4.88% |
 
 Stock `kan` minus `kan_ft_ofl4` in CER points, 95% interval from resampling documents:
 
-- clean: +0.58 (+0.34 to +0.87)
-- clean+cleanup: +0.38 (+0.17 to +0.62)
-- scan: +0.63 (+0.31 to +1.00)
-- scan+cleanup: +0.51 (+0.21 to +0.82)
+- clean: +0.56 (+0.32 to +0.86)
+- clean+cleanup: +0.33 (+0.13 to +0.56)
+- scan: +0.64 (+0.31 to +0.99)
+- scan+cleanup: +0.47 (+0.19 to +0.77)

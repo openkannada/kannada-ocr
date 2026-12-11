@@ -11,6 +11,7 @@ ZWNJ = "\u200c"
 
 def test_a_zero_inside_a_word_is_the_anusvara():
     assert clean("ಸ೦ಖ್ಯೆ ಕ0ಡ ಬೆ೦ಗಳೂರು") == "ಸಂಖ್ಯೆ ಕಂಡ ಬೆಂಗಳೂರು"
+    assert clean("ಒ೦ದು ಎ0ದು ಅ೦ತ") == "ಒಂದು ಎಂದು ಅಂತ"
 
 
 def test_numbers_keep_their_zeros():
@@ -27,11 +28,15 @@ def test_a_zwnj_before_a_consonant_shows_the_virama_and_stays():
     assert clean(f"ಅಂತರ್{ZWNJ}ವಿಷಯ") == f"ಅಂತರ್{ZWNJ}ವಿಷಯ"
 
 
+def test_a_zwnj_in_another_script_stays():
+    assert clean(f"क्{ZWNJ}ष, ab{ZWNJ} ") == f"क्{ZWNJ}ष, ab{ZWNJ} "
+
+
 def test_clean_fixes_files_in_place_or_stdin(tmp_path, capsys, monkeypatch):
     page = tmp_path / "page.txt"
-    page.write_text(f"ಬೆ೦ಗಳೂರು ಮಠ್{ZWNJ}\n", encoding="utf-8")
+    page.write_bytes(f"ಬೆ೦ಗಳೂರು ಮಠ್{ZWNJ}\r\n".encode())
     main(["clean", str(page)])
-    assert page.read_text(encoding="utf-8") == "ಬೆಂಗಳೂರು ಮಠ್\n"
+    assert page.read_bytes() == "ಬೆಂಗಳೂರು ಮಠ್\r\n".encode()
     monkeypatch.setattr("sys.stdin", io.StringIO("ಸ೦ಖ್ಯೆ"))
     main(["clean"])
     assert capsys.readouterr().out == "ಸಂಖ್ಯೆ"

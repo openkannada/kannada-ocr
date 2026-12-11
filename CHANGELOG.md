@@ -4,8 +4,12 @@
 
 ### Added
 
-- `pilots/notices`: OCR on 106 pages of 63 Karnataka government notices typed in Nudi, scored against kannadi's conversion of the same PDF pages, on clean renders and on scan-like copies. `kan_ft_ofl4` reads them at 1.75% CER, against 2.33% for stock `kan` [0.34, 0.87 points apart], and at 4.02% against 4.65% on the scan-like copies.
-- `kocr clean` and `kannada_ocr.cleanup`: a zero right after a Kannada letter becomes the anusvara ಂ, and a ZWNJ that is not before a consonant is left out. Stock `kan` reads ಂ as ೦ often on notices; the cleanup takes its CER there from 2.33% to 2.12% and its word error rate from 9.88% to 8.61%.
+- `pilots/notices`: OCR on 106 pages of 63 Karnataka government notices typed in Nudi, scored against kannadi's conversion of the same PDF pages, on clean renders and on scan-like copies. `kan_ft_ofl4` reads them at 1.74% CER, against 2.31% for stock `kan` (a difference of 0.56 points, 95% interval 0.32 to 0.86), and at 4.01% against 4.64% on the scan-like copies.
+- `kocr clean` and `kannada_ocr.cleanup`: a zero right after a Kannada letter or vowel sign becomes the anusvara ಂ, and a ZWNJ after a Kannada virama and not before a consonant is left out. Stock `kan` often reads ಂ as ೦ on notices; the cleanup takes its CER there from 2.31% to 2.07% and its word error rate from 9.81% to 8.35%.
+
+### Changed
+
+- The zero rule for proofread Wikisource labels (`wslines.fix_proofreading`) is now the cleanup's rule, and it also fixes a zero after an independent vowel, as in ಒ೦ದು.
 
 ## [0.3.0] - 2026-12-03
 

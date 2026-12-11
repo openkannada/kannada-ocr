@@ -1,10 +1,10 @@
 # Government notices: OCR against exact ground truth
 
-Karnataka's government notices are mostly PDFs typed in legacy Nudi fonts. Their text layer holds glyph codes, and kannadi converts those to Unicode. That gives an exact reference for every page with no hand transcription: render the PDF page to an image, run OCR on the image, and compare the OCR with kannadi's conversion of the same page. Scans of printed notices, which have no text layer, are what the OCR will be used for, so the pages are also scored after the `print` degradation of `kannada_ocr.degrade`, which adds blur, noise, skew and JPEG loss.
+Many of Karnataka's government notices are PDFs typed in legacy Nudi fonts. Their text layer holds glyph codes, and kannadi converts those to Unicode. That gives an exact reference for every page with no hand transcription: render the PDF page to an image, run OCR on the image, and compare the OCR with kannadi's conversion of the same page. Scans of printed notices, which have no text layer, are what the OCR will be used for, so the pages are also scored after the `print` degradation of `kannada_ocr.degrade`, which adds blur, noise, skew and JPEG loss.
 
 I used this to compare Tesseract's stock `kan` model with `kan_ft_ofl4` (release v0.3.0) on notices, and to find the errors each one makes there.
 
-**Result.** `kan_ft_ofl4` is better on notices: 1.75% CER on clean renders against 2.33% for stock `kan`, and 4.02% against 4.65% on the scan-like copies. The difference holds when documents are resampled. Most of stock `kan`'s extra error is 1 habit: it reads the anusvara ಂ as the Kannada zero ೦, 356 times on the clean pages. `kannada_ocr.cleanup.clean` (`kocr clean`) fixes that and leaves out the stray ZWNJ both models write after a word-final virama, which brings stock `kan` to 2.12% CER and its word error rate from 9.88% to 8.61%. It changes `kan_ft_ofl4`'s scores very little.
+**Result.** `kan_ft_ofl4` is better on notices: 1.74% CER on clean renders against 2.31% for stock `kan`, and 4.01% against 4.64% on the scan-like copies. The difference holds when documents are resampled. About 2 in 5 of stock `kan`'s extra errors come from 1 habit: it reads the anusvara ಂ as the Kannada zero ೦, 359 times on the clean pages. `kannada_ocr.cleanup.clean` (`kocr clean`) fixes that and leaves out the stray ZWNJ both models write after a word-final virama. That brings stock `kan` to 2.07% CER and its word error rate from 9.81% to 8.35%, still behind `kan_ft_ofl4`. It changes `kan_ft_ofl4`'s scores very little.
 
 ## Sources
 
@@ -17,16 +17,18 @@ Nothing from the documents is committed: no PDF, page image, converted text or O
 **Pages.** `build.py --pick` splits the first 4 pages of each document, converts them with the kannadi command-line tool, and keeps a page when all of these hold:
 
 - kannadi converted it with no report: no unknown glyph and no malformed syllable;
-- it has at least 300 Kannada characters, and Kannada is at least 70% of its letters;
-- every legacy Kannada font it uses is embedded. Without the font file, Poppler draws the glyph codes as Latin letters, so the image would not show the reference text. 1 page, the cover of a 2017 gazette, was dropped for this.
+- it has at least 300 Kannada characters, and they are at least 70% of its Kannada characters and Latin letters together;
+- every legacy Kannada font it uses is embedded. Without the font file, Poppler draws the glyph codes as Latin letters, so the image would not show the reference text. 3 candidate pages failed this check. Only 1 of them, the cover of a 2017 gazette, would have been picked otherwise.
 
 At most 2 pages per document are kept, those with the most Kannada first. That gives `pages.tsv`: 106 pages from 63 documents, 149,406 Kannada characters.
 
-**Images.** `build.py` renders each page with `pdftoppm` at 300 dpi in grayscale, and makes the scan-like copy with the `print` profile, seeded by the page ID, so a rebuild gives the same images byte for byte.
+**Images.** `build.py` renders each page with `pdftoppm` at 300 dpi in grayscale, and makes the scan-like copy with the `print` profile, seeded by the page ID. With the same versions (Poppler 26.11.0, Pillow 13.0.0 and numpy 2.5.5 here) a rebuild gives the same images byte for byte.
 
 **OCR.** `ocr.py` runs Tesseract 5.5.5 with LSTM only (`--oem 1`) and automatic page segmentation (`--psm 3`), 1 thread per process.
 
-**Scoring.** `score.py` takes each line of the reference with at least 6 Kannada letters (4423 lines), matches it to the stretch of the page's OCR with the least edit distance, Kannada words only (`kannada_ocr.linematch`), and scores the pairs with kocr-text. The interval for the difference between the models resamples documents 2000 times. The error classes count edits on the normalized text without joiners, as the scorer does.
+**Scoring.** `score.py` takes each line of the reference with at least 6 Kannada letters (4423 lines), matches it to the stretch of the page's OCR with the least edit distance, Kannada words only (`kannada_ocr.linematch`), and scores the pairs with kocr-text. Matching and the error classes use the normalized text without joiners, as the scorer does. The interval for the difference between the models resamples documents 2000 times.
+
+Each reference line finds its own stretch, so OCR text that matches no reference line is never counted, such as words read twice or read from noise, and 2 lines can match the same stretch. Shorter lines, such as table cells with a few letters, are left out. The rates are best read as how well the text of each line is recovered.
 
 ## Results
 
@@ -34,21 +36,21 @@ At most 2 pages per document are kept, those with the most Kannada first. That g
 
 | Images | Model | CER | WER | Akshara error rate |
 |---|---|---|---|---|
-| clean | `kan` | 2.33% | 9.88% | 3.58% |
-| clean | `kan` + cleanup | 2.12% | 8.61% | 2.91% |
-| clean | `kan_ft_ofl4` | 1.75% | 6.95% | 2.33% |
-| clean | `kan_ft_ofl4` + cleanup | 1.74% | 6.91% | 2.31% |
-| scan | `kan` | 4.65% | 14.34% | 6.08% |
-| scan | `kan` + cleanup | 4.50% | 13.42% | 5.60% |
-| scan | `kan_ft_ofl4` | 4.02% | 11.71% | 4.90% |
-| scan | `kan_ft_ofl4` + cleanup | 4.00% | 11.63% | 4.88% |
+| clean | `kan` | 2.31% | 9.81% | 3.56% |
+| clean | `kan` + cleanup | 2.07% | 8.35% | 2.75% |
+| clean | `kan_ft_ofl4` | 1.74% | 6.92% | 2.32% |
+| clean | `kan_ft_ofl4` + cleanup | 1.74% | 6.91% | 2.32% |
+| scan | `kan` | 4.64% | 14.27% | 6.06% |
+| scan | `kan` + cleanup | 4.47% | 13.26% | 5.49% |
+| scan | `kan_ft_ofl4` | 4.01% | 11.61% | 4.88% |
+| scan | `kan_ft_ofl4` + cleanup | 4.00% | 11.60% | 4.88% |
 
-Stock `kan` minus `kan_ft_ofl4`, in CER points with a 95% interval: +0.58 [0.34, 0.87] on clean renders and +0.63 [0.31, 1.00] on scan-like copies; after the cleanup, +0.38 [0.17, 0.62] and +0.51 [0.21, 0.82].
+Stock `kan` minus `kan_ft_ofl4`, in CER points with a 95% interval: +0.56 [0.32, 0.86] on clean renders and +0.64 [0.31, 0.99] on scan-like copies; after the cleanup, +0.33 [0.13, 0.56] and +0.47 [0.19, 0.77].
 
 ## Errors that remain
 
 - **Dropped letters.** About a quarter of `kan_ft_ofl4`'s edits are consonants left out and 17% are vowel signs left out. Some come from bold headings and tables, where whole words go missing.
-- **Nudi letter shapes.** The commonest substitutions are ಕ read as ಠ (66 on clean pages), ದ as ಧ, ಖ as ಮ and ಷ as ಬ or ಪ. Most of the ಠ and ಮ errors are 1 land-records word, ಖುಷ್ಕಿ (dry land), read as ಮುಷ್ಠಿ: Nudi's subscript ಕ looks like ಠ to a model trained without Nudi. A Tesseract `--user-words` list does not change the LSTM output, so a fix needs either a correction pass with a vocabulary of notice words or training lines in a typeface close to Nudi under an open license.
+- **Nudi letter shapes.** The commonest substitutions are ಕ read as ಠ (66 on clean pages), ದ as ಧ, ಖ as ಮ and ಷ as ಬ or ಪ. Most of the ಠ and ಮ errors are 1 land-records word, ಖುಷ್ಕಿ (dry land), read as ಮುಷ್ಠಿ or ಖುಷ್ಠಿ: Nudi's subscript ಕ looks like ಠ to a model trained without Nudi. A Tesseract `--user-words` list does not change the LSTM output, so a fix needs either a correction pass with a vocabulary of notice words or training lines in a typeface close to Nudi under an open license.
 - **The checked set is not a sample of all notices.** Pages that kannadi could not convert cleanly are left out, and so are scanned notices with no text layer.
 
 ## Reproducing
@@ -57,7 +59,7 @@ Stock `kan` minus `kan_ft_ofl4`, in CER points with a 95% interval: +0.58 [0.34,
 uv run python pilots/notices/fetch.py
 cargo install --git https://github.com/openkannada/kannadi --rev eb58d28 kannadi-cli
 uv run python pilots/notices/build.py --kannadi kannadi
-uv run python pilots/notices/ocr.py --tessdata data/tessdata
+. scripts/heavy.sh && heavy 3600 uv run python pilots/notices/ocr.py --tessdata data/tessdata
 uv run python pilots/notices/score.py
 ```
 
