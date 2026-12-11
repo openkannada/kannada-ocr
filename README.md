@@ -81,6 +81,7 @@ uv run kocr corpus                        # text lines for rendering
 uv run kocr synth --name synth-v0 --count 50000
 VLM= ./scripts/run-baselines.sh           # Tesseract baselines; leave VLM unset on Apple Silicon to add dots.mocr
 uv run kocr report
+uv run kocr clean page.txt                # fix zeros read for ಂ and stray ZWNJs in OCR output
 ```
 
 [docs/training.md](docs/training.md) has the fine-tuning steps. The synthetic set is written as parquet shards that `datasets.load_dataset("parquet", data_dir=...)` reads with an Image feature. The evaluation sets are ImageFolder directories.
