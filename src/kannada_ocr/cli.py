@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
 from .http import Client
@@ -211,6 +212,15 @@ def cmd_synth(args: argparse.Namespace) -> None:
     print({k: summary[k] for k in ("samples", "skipped_missing_glyphs", "bytes", "stopped_early")})
 
 
+def cmd_clean(args: argparse.Namespace) -> None:
+    from .cleanup import clean
+
+    for path in args.files:
+        path.write_text(clean(path.read_text(encoding="utf-8")), encoding="utf-8")
+    if not args.files:
+        sys.stdout.write(clean(sys.stdin.read()))
+
+
 def cmd_report(args: argparse.Namespace) -> None:
     from .report import by_book, table
 
@@ -241,6 +251,10 @@ def main(argv: list[str] | None = None) -> None:
     p = sub.add_parser("corpus", help="cut text lines for rendering from the text dumps")
     p.add_argument("--per-source", type=int, default=200_000)
     p.set_defaults(func=cmd_corpus)
+
+    p = sub.add_parser("clean", help="fix zeros read for ಂ and stray ZWNJs in OCR text")
+    p.add_argument("files", nargs="*", type=Path, help="text files to fix in place; else stdin")
+    p.set_defaults(func=cmd_clean)
 
     p = sub.add_parser("synth", help="render and degrade synthetic line images")
     p.add_argument("--name", default="synth-v0")

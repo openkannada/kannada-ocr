@@ -27,6 +27,7 @@ from PIL import Image
 
 from . import corpus, text, wikisource
 from .align import align, read_tsv
+from .cleanup import anusvara_for_zero
 from .dataset import ImageFolderWriter
 from .http import Client
 
@@ -39,8 +40,6 @@ LOW_RES_SHARE = 0.35
 LINE_PAD = 6
 TALL = 1.5
 """A line box this many times the page's median height holds more than 1 printed line."""
-ZERO_AS_ANUSVARA = re.compile("(?<=[\u0c95-\u0cb9\u0cbe-\u0ccc])[\u0ce60](?![\u0ce6-\u0cef0-9])")
-"""A zero (U+0CE6 or 0) right after a Kannada letter or vowel sign, typed for an anusvara."""
 OCR_CONFIG = ("--oem", "1", "--psm", "3", "-l", "kan", "-c", "tessedit_create_tsv=1")
 
 Log = Callable[[str], None]
@@ -85,7 +84,7 @@ def tesseract_tsv(image: Path, tessdata: Path, cache_dir: Path) -> str:
 
 def fix_proofreading(label: str) -> str:
     """Puts the anusvara ಂ (U+0C82) where proofreaders typed a zero for it."""
-    return ZERO_AS_ANUSVARA.sub("\u0c82", label)
+    return anusvara_for_zero(label)
 
 
 def single_lines(boxes: list[tuple[int, int, int, int]]) -> list[bool]:

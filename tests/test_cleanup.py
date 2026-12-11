@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 The Open Kannada Authors
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+import io
+
+from kannada_ocr.cleanup import clean
+from kannada_ocr.cli import main
+
+ZWNJ = "\u200c"
+
+
+def test_a_zero_inside_a_word_is_the_anusvara():
+    assert clean("ಸ೦ಖ್ಯೆ ಕ0ಡ ಬೆ೦ಗಳೂರು") == "ಸಂಖ್ಯೆ ಕಂಡ ಬೆಂಗಳೂರು"
+
+
+def test_numbers_keep_their_zeros():
+    assert clean("ಸರ್ವೆ ನಂ. ೧೦೨ ರಲ್ಲಿ 2017 ರ ೨೦ ಎಕರೆ") == "ಸರ್ವೆ ನಂ. ೧೦೨ ರಲ್ಲಿ 2017 ರ ೨೦ ಎಕರೆ"
+    assert clean("ಪುಟ೦೫") == "ಪುಟ೦೫"
+
+
+def test_a_zwnj_after_a_final_virama_is_left_out():
+    assert clean(f"ಸೆಪ್ಟೆಂಬರ್{ZWNJ} ೭, ಹೀರೆಮಠ್{ZWNJ}.") == "ಸೆಪ್ಟೆಂಬರ್ ೭, ಹೀರೆಮಠ್."
+    assert clean(f"ಮಠ್{ZWNJ}\n") == "ಮಠ್\n"
+
+
+def test_a_zwnj_before_a_consonant_shows_the_virama_and_stays():
+    assert clean(f"ಅಂತರ್{ZWNJ}ವಿಷಯ") == f"ಅಂತರ್{ZWNJ}ವಿಷಯ"
+
+
+def test_clean_fixes_files_in_place_or_stdin(tmp_path, capsys, monkeypatch):
+    page = tmp_path / "page.txt"
+    page.write_text(f"ಬೆ೦ಗಳೂರು ಮಠ್{ZWNJ}\n", encoding="utf-8")
+    main(["clean", str(page)])
+    assert page.read_text(encoding="utf-8") == "ಬೆಂಗಳೂರು ಮಠ್\n"
+    monkeypatch.setattr("sys.stdin", io.StringIO("ಸ೦ಖ್ಯೆ"))
+    main(["clean"])
+    assert capsys.readouterr().out == "ಸಂಖ್ಯೆ"
