@@ -55,3 +55,32 @@ def test_shingles_ignore_what_scoring_removes():
     plain = "ಅವರು ಮನೆಗೆ ಬಂದರು ಎಂದು ಹೇಳಿದರು"
     hidden = "ಅವರು ಮನೆ­ಗೆ ಬಂ​ದರು ಎಂದು⁠ ಹೇಳಿ﻿ದರು‌"
     assert corpus.shingles(hidden) == corpus.shingles(plain)
+
+
+def test_a_notice_document_goes_to_1_split_and_the_split_is_stable():
+    splits = {corpus.notice_split(f"doc{i}", 0.1) for i in range(5)}
+    assert splits <= {"train", "dev"}
+    assert [corpus.notice_split(f"doc{i}", 0.1) for i in range(200)] == [
+        corpus.notice_split(f"doc{i}", 0.1) for i in range(200)
+    ]
+    share = sum(corpus.notice_split(f"doc{i}", 0.1) == "dev" for i in range(2000)) / 2000
+    assert 0.07 < share < 0.13
+
+
+def test_notice_lines_leave_out_evaluation_text_and_train_lines_in_dev(tmp_path):
+    secret = "ಮೌಲ್ಯಮಾಪನದಪುಟದಲ್ಲಿರುವಉದ್ದವಾದಸಾಲು"
+    common = "ಜಿಲ್ಲಾ ಕಚೇರಿ"
+    train_doc = next(f"t{i}" for i in range(100) if corpus.notice_split(f"t{i}", 0.5) == "train")
+    dev_doc = next(f"d{i}" for i in range(100) if corpus.notice_split(f"d{i}", 0.5) == "dev")
+    # Lines of 12 characters or fewer are never cut by `chunk`.
+    texts = {
+        train_doc: f"{common}\nಆದೇಶ {secret}\nಗ್ರಾಮ ಸಭೆಗಳು\nabc def ghi jkl",
+        dev_doc: f"{common}\nತಾಲ್ಲೂಕು ಕರೆ\nಬದಲಾದ \ufffd ಸಾಲು ಇದು",
+    }
+    out = tmp_path / "notices"
+    counts = corpus.build_notice_lines(texts, [secret], [], out, dev_share=0.5, log=lambda _: None)
+    train = [t for _, t in corpus.read_lines(tmp_path / "notices-train.tsv")]
+    dev = [t for _, t in corpus.read_lines(tmp_path / "notices-dev.tsv")]
+    assert sorted(train) == sorted([common, "ಗ್ರಾಮ ಸಭೆಗಳು"])
+    assert dev == ["ತಾಲ್ಲೂಕು ಕರೆ"]
+    assert counts == {"train": 2, "dev": 1}

@@ -138,11 +138,7 @@ def markdown(report: dict, pages: int, docs: int) -> str:
             *(f"{100 * r[k]:.2f}%" for k in ("cer", "wer", "aer")),
         )
         rows.append("| " + " | ".join(cells) + " |")
-    rows += [
-        "",
-        "Stock `kan` minus `kan_ft_ofl4` in CER points, 95% interval from resampling documents:",
-        "",
-    ]
+    rows += ["", "Differences in CER points, 95% interval from resampling documents:", ""]
     for key, (low, high, diff) in report["differences"].items():
         rows.append(f"- {key}: {100 * diff:+.2f} ({100 * low:+.2f} to {100 * high:+.2f})")
     return "\n".join(rows) + "\n"
@@ -151,23 +147,32 @@ def markdown(report: dict, pages: int, docs: int) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data", type=Path, default=Path("data"))
+    parser.add_argument(
+        "--model",
+        action="append",
+        help="models to score, repeatable; each is compared with the one before it; "
+        "kan and kan_ft_ofl4 by default",
+    )
     args = parser.parse_args()
+    models = args.model or ["kan", "kan_ft_ofl4"]
     root = args.data / "pilots" / "notices"
     with (HERE / "pages.tsv").open(encoding="utf-8", newline="") as f:
         pages = [row["page"] for row in csv.DictReader(f, delimiter="\t")]
     refs = {page: text.normalize(lines_of(root, page)) for page in pages}
     report: dict = {}
     for variant in ("clean", "scan"):
-        for model in ("kan", "kan_ft_ofl4"):
+        for model in models:
             for fix in (False, True):
                 key = f"{variant}/{model}" + ("+cleanup" if fix else "")
                 report[key] = run(root, pages, refs, f"{variant}/{model}", fix)
                 print(key, {k: round(report[key][k], 4) for k in ("cer", "wer", "aer")})
     report["differences"] = {}
-    for variant in ("clean", "scan"):
-        for fix in ("", "+cleanup"):
-            a, b = report[f"{variant}/kan{fix}"], report[f"{variant}/kan_ft_ofl4{fix}"]
-            report["differences"][f"{variant}{fix}"] = (*interval(a, b), a["cer"] - b["cer"])
+    for before, after in zip(models, models[1:], strict=False):
+        for variant in ("clean", "scan"):
+            for fix in ("", "+cleanup"):
+                a, b = report[f"{variant}/{before}{fix}"], report[f"{variant}/{after}{fix}"]
+                name = f"`{before}` minus `{after}`, {variant}{fix}"
+                report["differences"][name] = (*interval(a, b), a["cer"] - b["cer"])
     out = HERE / "results"
     out.mkdir(exist_ok=True)
     (out / "scores.json").write_text(

@@ -64,7 +64,7 @@ def cmd_tesstrain_gt(args: argparse.Namespace) -> None:
     out = args.out or data / "train" / "tesstrain" / "data"
     synth = data / "synth" / "synth-v0"
     train = [
-        Source("ws", lines, split="train"),
+        Source("ws", lines, split="train", count=args.ws),
         *(
             Source(
                 "ofl" if name == "synth-v0" else f"ofl-{name}",
@@ -76,6 +76,7 @@ def cmd_tesstrain_gt(args: argparse.Namespace) -> None:
         ),
         Source("nudiuni", synth, count=args.kagapa, font_license=KAGAPA),
         Source("nudi", data / "synth" / "synth-v0-nudi", count=args.kagapa),
+        *(Source(f"nudi-{name}", data / "synth" / name) for name in args.nudi_synth),
     ]
     dev = [
         Source("wsdev", lines, split="dev"),
@@ -109,20 +110,21 @@ def cmd_tesstune(args: argparse.Namespace) -> None:
     import shutil
 
     from . import text
-    from .tesstune import Settings, dev_score, tune, tune_dir
+    from .tesstune import DEV_SETS, Settings, dev_score, parse_dev_set, tune, tune_dir
 
     text.binary()  # dev scoring needs it; check before the first round of training
     data: Path = args.data
     out = (args.out or data / "train" / "tesstrain" / "data") / args.model
     settings = Settings(args.learning_rate, args.round_lines, args.max_rounds, args.patience)
     results = tune_dir(out, settings) / "dev-results"
+    sets = tuple(parse_dev_set(spec) for spec in args.dev_set) or DEV_SETS
     model = tune(
         out,
         args.model,
-        out.parent / "kan" / f"{args.model}.lstm",
-        data / "tessdata" / "kan.traineddata",
+        args.start or out.parent / "kan" / f"{args.model}.lstm",
+        args.base or data / "tessdata" / "kan.traineddata",
         settings,
-        lambda tessdata: dev_score(tessdata, args.model, data / "bench", results),
+        lambda tessdata: dev_score(tessdata, args.model, data / "bench", results, sets),
     )
     name = args.name or args.model
     shutil.copy(model, data / "tessdata" / f"{name}.traineddata")
@@ -177,6 +179,31 @@ def cmd_corpus(args: argparse.Namespace) -> None:
     )
 
 
+def cmd_notice_lines(args: argparse.Namespace) -> None:
+    from . import corpus
+
+    texts = {f.stem: f.read_text(encoding="utf-8") for f in sorted(args.texts.glob("*.txt"))}
+    refs = [f.read_text(encoding="utf-8") for f in sorted(args.refs.glob("*.txt"))]
+    if not refs:
+        raise SystemExit(f"no reference texts in {args.refs}; build pilots/notices first")
+    corpus.build_notice_lines(
+        texts,
+        refs,
+        [args.data / "bench" / name for name in BENCH_SETS],
+        args.data / "corpus" / "notices",
+        dev_share=args.dev_share,
+    )
+
+
+def cmd_synth_bench(args: argparse.Namespace) -> None:
+    from . import synth
+
+    out = args.data / "bench" / args.bench
+    if out.exists():
+        raise SystemExit(f"{out} exists")
+    print(synth.to_imagefolder(args.data / "synth" / args.synth, out, args.split), "lines")
+
+
 def cmd_synth(args: argparse.Namespace) -> None:
     from . import corpus, fonts, synth, text
 
@@ -185,7 +212,9 @@ def cmd_synth(args: argparse.Namespace) -> None:
     if args.tracking and args.fonts in ("legacy", "all"):
         # A legacy font draws 1 akshara from several glyph codes, each its own cluster.
         raise SystemExit("--tracking would pull legacy Nudi glyphs apart; use another --fonts")
-    lines = corpus.read_lines(args.data / "corpus" / "lines.tsv")
+    lines = corpus.read_lines(args.lines or args.data / "corpus" / "lines.tsv")
+    if args.profile_weights and len(args.profile_weights) not in (3, 4):
+        raise SystemExit("--profile-weights takes 3 or 4 shares")
     groups = {
         "ofl": {"google"},
         "revival": {"revival"},
@@ -283,11 +312,34 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument(
         "--profile-weights",
         type=float,
-        nargs=3,
-        metavar=("CLEAN", "PRINT", "LETTERPRESS"),
-        help="shares of the 3 damage profiles; 0.2 0.4 0.4 by default",
+        nargs="+",
+        metavar="SHARE",
+        help="shares of the clean, print, letterpress and scan damage profiles; "
+        "0.2 0.4 0.4 0 by default, and a missing fourth share is 0",
+    )
+    p.add_argument(
+        "--lines", type=Path, help="text lines to render; data/corpus/lines.tsv by default"
     )
     p.set_defaults(func=cmd_synth)
+
+    p = sub.add_parser(
+        "notice-lines", help="cut text lines for rendering from converted government notices"
+    )
+    p.add_argument("--texts", type=Path, required=True, help="1 Unicode .txt file per document")
+    p.add_argument(
+        "--refs",
+        type=Path,
+        default=Path("data/pilots/notices/gt"),
+        help="reference texts of the evaluation pages, kept out of training",
+    )
+    p.add_argument("--dev-share", type=float, default=0.1)
+    p.set_defaults(func=cmd_notice_lines)
+
+    p = sub.add_parser("synth-bench", help="write a synthetic set as an evaluation set of lines")
+    p.add_argument("synth", help="synthetic set under data/synth")
+    p.add_argument("bench", help="name of the new set under data/bench")
+    p.add_argument("--split", default="dev", choices=("dev", "test"))
+    p.set_defaults(func=cmd_synth_bench)
 
     p = sub.add_parser("wslines", help="cut labeled training lines from Wikisource scans")
     p.add_argument("--fetch-only", action="store_true", help="download pages and scans, no OCR")
@@ -309,6 +361,15 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--mile-dev", type=int, default=300, help="MILE dev lines for checkpoints")
     p.add_argument(
         "--lines", default="wikisource-lines-120", help="Wikisource line folder in data/train"
+    )
+    p.add_argument("--ws", type=int, help="Wikisource training lines to sample; all by default")
+    p.add_argument(
+        "--nudi-synth",
+        nargs="*",
+        default=[],
+        metavar="SET",
+        help="synthetic sets to take every line from, Nudi fonts included; such a model stays "
+        "local",
     )
     p.add_argument(
         "--synth",
@@ -332,6 +393,22 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--max-rounds", type=int, default=12)
     p.add_argument("--patience", type=int, default=2)
     p.add_argument("--out", type=Path, help="tesstrain data directory")
+    p.add_argument(
+        "--start",
+        type=Path,
+        help="network to train from: an .lstm file or a checkpoint; tessdata_best kan by default",
+    )
+    p.add_argument(
+        "--base", type=Path, help="the traineddata the start network came with; kan by default"
+    )
+    p.add_argument(
+        "--dev-set",
+        action="append",
+        default=[],
+        metavar="SET[:LIMIT[:MODE]]",
+        help="a set under data/bench to score rounds on, repeatable; mile-lines:600 and "
+        "wikisource-old with page mode 4 by default",
+    )
     p.set_defaults(func=cmd_tesstune)
 
     p = sub.add_parser("tesstrain-pack", help="build the .lstmf files and lists for lstmtraining")

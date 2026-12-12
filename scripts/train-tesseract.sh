@@ -15,6 +15,7 @@ MAX_ROUNDS=${MAX_ROUNDS:-12}
 PATIENCE=${PATIENCE:-2}
 TRAIN_SECONDS=${TRAIN_SECONDS:-21600}
 GT_ARGS=${GT_ARGS:---synth synth-v0 synth-v1-ofl synth-v2-revival}
+TUNE_ARGS=${TUNE_ARGS:-}
 MAKE=${MAKE:-gmake}
 TESSTRAIN_COMMIT=405346a3a67d8e4e049341d1da6a4b752e0b8351
 TOOL=$REPO/data/tools/tesstrain
@@ -62,9 +63,10 @@ fi
 heavy 7200 uv run kocr tesstrain-pack --model "$MODEL" --out "$DATA"
 
 status=0
+# shellcheck disable=SC2086
 heavy "$TRAIN_SECONDS" uv run kocr tesstune --model "$MODEL" --out "$DATA" \
   --learning-rate "$LEARNING_RATE" --round-lines "$ROUND_LINES" \
-  --max-rounds "$MAX_ROUNDS" --patience "$PATIENCE" \
+  --max-rounds "$MAX_ROUNDS" --patience "$PATIENCE" $TUNE_ARGS \
   >> "$LOG" 2>&1 || status=$?
 case $status in
   0) tail -n 1 "$LOG" ;;

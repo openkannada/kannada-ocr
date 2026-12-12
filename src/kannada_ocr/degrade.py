@@ -1,7 +1,8 @@
 # SPDX-FileCopyrightText: 2026 The Open Kannada Authors
 # SPDX-License-Identifier: MIT OR Apache-2.0
 
-"""Makes clean renders look like scans of printed pages, including old letterpress.
+"""Makes clean renders look like scans of printed pages, including old letterpress and
+office scans of typed government notices.
 
 Arrays are float32. `ink` is coverage in [0, 1] with 1 for full ink; a page image is
 brightness in [0, 1] with 1 for white paper. Every random choice comes from the
@@ -14,9 +15,9 @@ import io
 from typing import Any
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
-PROFILES = ("clean", "print", "letterpress")
+PROFILES = ("clean", "print", "letterpress", "scan")
 MIN_INK_KEPT = 0.6
 
 
@@ -97,6 +98,101 @@ def wear(ink: np.ndarray, rng: np.random.Generator, params: dict[str, Any]) -> n
     return worn * density
 
 
+def table_rules(ink: np.ndarray, rng: np.random.Generator, p: dict[str, Any]) -> np.ndarray:
+    """Ink of table rules in the margin around the text, as in a cell of a typed table.
+
+    `ink` gets a margin of a few pixels first, and a rule never touches the text, so the
+    label still says everything the image shows."""
+    top, bottom, left, right = (int(v) for v in rng.integers(3, 13, size=4))
+    padded = np.pad(ink, ((top, bottom), (left, right)))
+    rules = np.zeros_like(padded)
+    h, w = padded.shape
+    sides = [side for side in ("top", "bottom", "left", "right") if rng.random() < 0.5]
+    for side in sides:
+        gap = {"top": top, "bottom": bottom, "left": left, "right": right}[side]
+        width = int(rng.integers(1, 3))
+        at = int(rng.integers(0, gap - width))
+        strength = float(rng.uniform(0.5, 1.0))
+        if side == "top":
+            rules[at : at + width, :] = strength
+        elif side == "bottom":
+            rules[h - at - width : h - at, :] = strength
+        elif side == "left":
+            rules[:, at : at + width] = strength
+        else:
+            rules[:, w - at - width : w - at] = strength
+    p["rules"] = sides
+    return np.maximum(padded, rules)
+
+
+def stamp(shape: tuple[int, int], rng: np.random.Generator, p: dict[str, Any]) -> np.ndarray:
+    """A faint ring of a rubber stamp, partly drawn, crossing the line somewhere."""
+    h, w = shape
+    layer = Image.new("L", (w, h), 0)
+    cx, cy = float(rng.uniform(0, w)), float(rng.uniform(-0.5 * h, 1.5 * h))
+    rx, ry = float(rng.uniform(1.5, 4.0) * h), float(rng.uniform(1.0, 2.5) * h)
+    start = float(rng.uniform(0, 360))
+    sweep = float(rng.uniform(120, 360))
+    ImageDraw.Draw(layer).arc(
+        (cx - rx, cy - ry, cx + rx, cy + ry),
+        start,
+        start + sweep,
+        fill=255,
+        width=int(rng.integers(2, 6)),
+    )
+    p["stamp"] = round(float(rng.uniform(0.12, 0.35)), 3)
+    return _from_image(layer) * p["stamp"]
+
+
+def toner(ink: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+    """Strokes a little heavier or lighter, as printer toner leaves them; unchanged if they
+    would lose more than `1 - MIN_INK_KEPT` of their ink."""
+    weighted = stroke_weight(ink, float(rng.uniform(0.4, 0.6)), float(rng.uniform(0.3, 0.7)))
+    return weighted if weighted.sum() >= MIN_INK_KEPT * ink.sum() else ink
+
+
+def office_scan(ink: np.ndarray, rng: np.random.Generator) -> tuple[np.ndarray, dict[str, Any]]:
+    """A typed notice, printed on an office printer and scanned or photocopied.
+
+    Toner makes strokes a little heavier or lighter; the page may carry table rules, a
+    stamp, skew, low resolution, speckles, JPEG loss or a hard black-and-white threshold."""
+    p: dict[str, Any] = {"profile": "scan"}
+    ink = toner(ink, rng)
+    if rng.random() < 0.35:
+        ink = table_rules(ink, rng, p)
+    tone = float(rng.uniform(0.85, 1.0))
+    page = paper(ink.shape, rng, tone, float(rng.uniform(0.0, 0.04)), float(rng.uniform(0.0, 0.05)))
+    p["paper"] = round(tone, 3)
+    page = page * (1.0 - float(rng.uniform(0.8, 1.0)) * ink)
+    if rng.random() < 0.2:
+        page = page * (1.0 - stamp(page.shape, rng, p))
+    p["skew"] = float(rng.uniform(-2.0, 2.0))
+    page = rotate(page, p["skew"], fill=tone)
+    p["blur"] = float(rng.uniform(0.2, 1.0))
+    page = blur(page, p["blur"])
+    if rng.random() < 0.6:
+        p["scale"] = float(rng.uniform(0.45, 0.9))
+        im = _to_image(page)
+        small = im.resize(
+            (max(1, int(im.width * p["scale"])), max(1, int(im.height * p["scale"]))),
+            Image.Resampling.BILINEAR,
+        )
+        page = _from_image(small.resize(im.size, Image.Resampling.BILINEAR))
+    p["noise"] = float(rng.uniform(0.0, 0.03))
+    page = np.clip(page + rng.normal(0.0, p["noise"], page.shape).astype(np.float32), 0.0, 1.0)
+    if rng.random() < 0.2:
+        p["speckle"] = float(rng.uniform(0.001, 0.004))
+        dots = rng.random(page.shape) < p["speckle"]
+        page = np.where(dots, rng.random(page.shape) < 0.5, page).astype(np.float32)
+    if rng.random() < 0.15:
+        p["binarized"] = True
+        page = (page > (page.mean() - 0.1)).astype(np.float32)
+    elif rng.random() < 0.7:
+        p["jpeg"] = int(rng.integers(25, 86))
+        page = jpeg(page, p["jpeg"])
+    return page, p
+
+
 def degrade(
     ink: np.ndarray,
     profile: str,
@@ -110,6 +206,8 @@ def degrade(
     """
     if profile not in PROFILES:
         raise ValueError(f"unknown profile {profile!r}")
+    if profile == "scan":
+        return office_scan(ink, rng)
     p: dict[str, Any] = {"profile": profile}
     heavy = profile == "letterpress"
 
