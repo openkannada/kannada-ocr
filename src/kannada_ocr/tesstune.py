@@ -56,6 +56,12 @@ def best_round(rounds: list[Round]) -> int:
     return min(range(len(rounds)), key=lambda i: (rounds[i].dev_cer, i))
 
 
+def start_files(out: Path, model: str, tessdata: Path, start_model: str) -> tuple[Path, Path]:
+    """The network tesstrain extracted from `start_model` for `model`, and the start model's
+    traineddata."""
+    return out.parent / start_model / f"{model}.lstm", tessdata / f"{start_model}.traineddata"
+
+
 def parse_dev_set(spec: str) -> tuple[str, int | None, int]:
     """`name`, `name:limit` or `name:limit:mode`; an empty limit means every item, and the
     page mode is 3 unless given."""

@@ -120,6 +120,18 @@ def interval(a: dict, b: dict) -> tuple[float, float]:
     return diffs[int(0.025 * RESAMPLES)], diffs[int(0.975 * RESAMPLES) - 1]
 
 
+def differences(report: dict, models: list[str], variants: list[str]) -> dict:
+    """CER of each model minus the next one's, with its interval, per variant and cleanup."""
+    found = {}
+    for before, after in zip(models, models[1:], strict=False):
+        for variant in variants:
+            for fix in ("", "+cleanup"):
+                a, b = report[f"{variant}/{before}{fix}"], report[f"{variant}/{after}{fix}"]
+                name = f"`{before}` minus `{after}`, {variant}{fix}"
+                found[name] = (*interval(a, b), a["cer"] - b["cer"])
+    return found
+
+
 def markdown(report: dict, pages: int, docs: int) -> str:
     lines = next(iter(report.values()))["lines"]
     rows = [
@@ -163,6 +175,8 @@ def main() -> int:
     root = args.data / "pilots" / args.pilot
     here = HERE.parent / args.pilot
     variants = [v for v in VARIANTS if (root / v).is_dir()]
+    if not variants:
+        raise SystemExit(f"no page images under {root}; run the pilot's build.py first")
     with (here / "pages.tsv").open(encoding="utf-8", newline="") as f:
         pages = [row["page"] for row in csv.DictReader(f, delimiter="\t")]
     refs = {page: text.normalize(lines_of(root, page)) for page in pages}
@@ -173,13 +187,7 @@ def main() -> int:
                 key = f"{variant}/{model}" + ("+cleanup" if fix else "")
                 report[key] = run(root, pages, refs, f"{variant}/{model}", fix)
                 print(key, {k: round(report[key][k], 4) for k in ("cer", "wer", "aer")})
-    report["differences"] = {}
-    for before, after in zip(models, models[1:], strict=False):
-        for variant in variants:
-            for fix in ("", "+cleanup"):
-                a, b = report[f"{variant}/{before}{fix}"], report[f"{variant}/{after}{fix}"]
-                name = f"`{before}` minus `{after}`, {variant}{fix}"
-                report["differences"][name] = (*interval(a, b), a["cer"] - b["cer"])
+    report["differences"] = differences(report, models, variants)
     out = here / "results"
     out.mkdir(exist_ok=True)
     (out / "scores.json").write_text(

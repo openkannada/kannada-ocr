@@ -4,7 +4,7 @@ Most of Karnataka's scanned notices were typed in Nudi, printed and scanned, so 
 
 I used it to check whether `kan_ft_gov1`, trained on notice text rendered in Nudi fonts, reads real scans better than `kan_ft_ofl4`.
 
-**Result.** On lines held out from training, `kan_ft_gov1` reads the scans at 2.56% CER against 2.70% for `kan_ft_ofl4`, a gain of 0.14 points with a 95% interval of -0.06 to 0.33. It is ahead, but the gain is within the noise of 284 lines from 20 scans. Stock `kan` reads them at 3.38%.
+**Result.** On lines held out from training, `kan_ft_gov1` reads the scans at 2.57% CER against 2.71% for `kan_ft_ofl4`, a gain of 0.14 points with a 95% interval of -0.06 to 0.33. It is ahead, but the gain is within the noise of 281 lines from 20 scans. Stock `kan` reads them at 3.39%.
 
 ## Sources
 
@@ -18,7 +18,9 @@ The reference lines come from a separate tool that pairs each line of a scan's O
 
 - repeated lines on a page;
 - lines whose clean side has a broken syllable: a sign at the start of a word, a vowel sign followed by another sign or a virama, or a virama followed by a sign or another virama;
-- with `--held-out-from`, lines that share 20 characters with any training line. 91% of the first set of lines shared a stretch with the `kan_ft_gov1` training text, because notices repeat their wording. Scores on those lines would favor the model that saw them.
+- with `--held-out-from`, lines that share 20 characters with any training line, and shorter lines found whole in the training text. 91% of the first set of lines shared a stretch with the `kan_ft_gov1` training text, because notices repeat their wording. Scores on those lines would favor the model that saw them.
+
+The broken-syllable check runs on NFC text, so a vowel sign written in 2 parts counts as 1.
 
 **Images.** `build.py` fetches each PDF through the polite HTTP client, trying the archive copy first, and keeps a download only if it is a PDF. It renders each page with `pdftoppm` at 300 dpi in grayscale.
 
@@ -30,19 +32,18 @@ The reference lines come from a separate tool that pairs each line of a scan's O
 
 | Lines | Model | CER | WER | Akshara error rate |
 |---|---|---|---|---|
-| 284 held out, 20 scans | `kan` | 3.38% | 12.44% | 4.55% |
-| 284 held out, 20 scans | `kan_ft_ofl4` | 2.70% | 9.00% | 3.27% |
-| 284 held out, 20 scans | `kan_ft_gov1` | 2.56% | 8.25% | 3.10% |
-| 3372, 55 scans | `kan` | 2.95% | 10.25% | 4.09% |
-| 3372, 55 scans | `kan_ft_ofl4` | 2.64% | 8.17% | 3.25% |
-| 3372, 55 scans | `kan_ft_gov1` | 2.42% | 7.46% | 2.97% |
+| Model | CER | WER | Akshara error rate |
+|---|---|---|---|
+| `kan` | 3.39% | 12.44% | 4.55% |
+| `kan_ft_ofl4` | 2.71% | 9.04% | 3.28% |
+| `kan_ft_gov1` | 2.57% | 8.29% | 3.12% |
 
-`kan_ft_ofl4` minus `kan_ft_gov1`, in CER points: +0.14 [-0.06, 0.33] on the held-out lines and +0.22 [0.07, 0.45] on all lines. The second figure counts lines whose text `kan_ft_gov1` was trained on.
+281 held-out lines from 68 pages of 20 scans. `kan_ft_ofl4` minus `kan_ft_gov1`: +0.14 CER points [-0.06, 0.33]. Stock `kan` minus `kan_ft_ofl4`: +0.68 [0.29, 1.25].
 
 ## Limits
 
 - The lines are easy ones. A line is kept only if some model read it well enough to pair, so a page no model could read is missing, and the rates here are lower than on whole scans.
-- The held-out set is small: 284 lines from 20 scans.
+- The held-out set is small: 281 lines from 20 scans.
 - No scan in the set is the same notice as a clean PDF. Pairs of a gazette scan and the digital issue of the same date would give whole pages of reference text.
 
 ## Reproducing

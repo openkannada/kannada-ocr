@@ -264,7 +264,7 @@ What changed on the Kannada OCR benchmark's old print, in errors: à²¶ read as à²
 
 **Text.** `pilots/notices/training-documents.tsv` lists 774 notices with clean converted text, by URL and SHA-256: legacy-font PDFs converted with kannadi and Unicode PDFs read from their text layer. The 63 documents of `pilots/notices` are not among them. `kocr notice-lines` cut them into 259,368 training lines from 697 documents and 32,346 dev lines from 77, split by a hash of the document ID. It keeps lines of 8 characters or more that are at least 60% Kannada and hold no U+FFFD. It drops lines that share 20 characters with the `pilots/notices` reference text or any benchmark set, and dev lines already in train.
 
-**Images.** `kocr synth --fonts legacy` rendered the lines in the Nudi fonts through kannadi's Unicode to Nudi mapping. Most lines got the new `scan` profile, which imitates an office printout that was scanned: toner spread, table rules near the text, a faint stamp arc, skew up to 2 degrees, blur, downscaling, noise, and binarizing or JPEG loss.
+**Images.** `kocr synth --fonts legacy` rendered the lines in the Nudi fonts through kannadi's Unicode to Nudi mapping. Most lines got the new `scan` profile, which imitates an office printout that was scanned: toner spread, table rules near the text, a stamp arc, skew up to 2 degrees, blur, downscaling, noise, and binarizing or JPEG loss.
 
 ```sh
 uv run kocr fonts --kagapa
@@ -274,13 +274,13 @@ uv run kocr synth --name synth-gov-dev --fonts legacy --lines data/corpus/notice
 uv run kocr synth-bench synth-gov-dev notices-dev --split dev
 START_MODEL=kan_ft_ofl4 MODEL=kan_ft_gov1 ROUND_LINES=5000 MAX_ROUNDS=10 PATIENCE=2 TRAIN_SECONDS=28800 \
 GT_ARGS="--ws 20000 --ofl 4000 --synth synth-v1-ofl synth-v2-revival --nudi-synth synth-gov-nudi" \
-TUNE_ARGS="--start kan_ft_ofl4.lstm --base data/tessdata/kan_ft_ofl4.traineddata --dev-set mile-lines:600 --dev-set wikisource-old::4 --dev-set notices-dev:500" \
+TUNE_ARGS="--dev-set mile-lines:600 --dev-set wikisource-old::4 --dev-set notices-dev:500" \
 ./scripts/train-tesseract.sh
 ```
 
-`TEXTS` is a folder with 1 text file per document. `kan_ft_ofl4.lstm` comes from `combine_tessdata -e data/tessdata/kan_ft_ofl4.traineddata kan_ft_ofl4.lstm`. `START_MODEL` makes the unicharset start from `kan_ft_ofl4`'s 282 symbols; with the default `kan` it had 235, and 47 symbols would have been lost.
+`TEXTS` is a folder with 1 text file per document. `START_MODEL` builds the proto model from `kan_ft_ofl4`, so the unicharset starts from its 282 symbols, and training continues from its network; with the default `kan` the unicharset had 235, and 47 symbols would have been lost. The script stops if a model folder holds a proto model built from another start model. The run itself passed the start network and base with `--start` and `--base`, which is what `--start-model` now does by default.
 
-**Mix.** 21,798 Nudi lines (2,202 of 24,000 were skipped for glyphs a font does not draw), 19,979 Wikisource lines, and 4,000 lines from each of `synth-v1-ofl` and `synth-v2-revival`, so the model keeps what it learned on old and modern print. The rendered `synth-gov-dev` set gave 1,286 dev lines.
+**Mix.** 21,798 Nudi lines (2,202 of 24,000 were skipped, for glyphs a font does not draw or text kannadi cannot write in Nudi), 19,979 Wikisource lines, and 4,000 lines from each of `synth-v1-ofl` and `synth-v2-revival`, so the model keeps what it learned on old and modern print. The rendered `synth-gov-dev` set gave 1,286 dev lines.
 
 **Training.** Rounds of 5,000 lines, scored after each on 600 dev lines of `mile-lines`, the `wikisource-old` dev pages in page mode 4 and 500 of the notice dev lines. It stopped after 7 rounds and kept round 6, at 30,000 lines.
 
@@ -300,6 +300,6 @@ TUNE_ARGS="--start kan_ft_ofl4.lstm --base data/tessdata/kan_ft_ofl4.traineddata
 | mile-pages, 190 | 5.71% | 5.55% |
 | `pilots/notices`, clean renders | 1.74% | 1.42% |
 | `pilots/notices`, scan-like copies | 4.01% | 3.24% |
-| `pilots/scans`, held-out lines | 2.70% | 2.56% |
+| `pilots/scans`, held-out lines | 2.71% | 2.57% |
 
 On degraded words `kan_ft_gov1` is worse: 425 words get worse and 276 better, and without punctuation the CER is 16.07% against 14.59%. The degraded-words set is word crops from 1 damaged old book. `kan_ft_ofl4` stays the general model, and `kan_ft_gov1` is for government documents.

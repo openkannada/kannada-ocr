@@ -55,13 +55,13 @@ def cmd_wslines(args: argparse.Namespace) -> None:
     )
 
 
-def cmd_tesstrain_gt(args: argparse.Namespace) -> None:
+def tesstrain_sources(args: argparse.Namespace) -> tuple[list, list]:
+    """Training and dev sources for `kocr tesstrain-gt`."""
     from .fonts import KAGAPA, OFL
-    from .tesstrain import Source, export, fetch_langdata
+    from .tesstrain import Source
 
     data: Path = args.data
     lines = data / "train" / args.lines
-    out = args.out or data / "train" / "tesstrain" / "data"
     synth = data / "synth" / "synth-v0"
     train = [
         Source("ws", lines, split="train", count=args.ws),
@@ -82,6 +82,15 @@ def cmd_tesstrain_gt(args: argparse.Namespace) -> None:
         Source("wsdev", lines, split="dev"),
         Source("miledev", data / "bench" / "mile-lines", split="dev", count=args.mile_dev),
     ]
+    return train, dev
+
+
+def cmd_tesstrain_gt(args: argparse.Namespace) -> None:
+    from .tesstrain import export, fetch_langdata
+
+    data: Path = args.data
+    out = args.out or data / "train" / "tesstrain" / "data"
+    train, dev = tesstrain_sources(args)
     fetch_langdata(_client(data), out / "langdata")
     print("train", export([s for s in train if s.count != 0], out / f"{args.model}-ground-truth"))
     print("dev", export(dev, out / f"{args.model}-dev-ground-truth"))
@@ -110,7 +119,15 @@ def cmd_tesstune(args: argparse.Namespace) -> None:
     import shutil
 
     from . import text
-    from .tesstune import DEV_SETS, Settings, dev_score, parse_dev_set, tune, tune_dir
+    from .tesstune import (
+        DEV_SETS,
+        Settings,
+        dev_score,
+        parse_dev_set,
+        start_files,
+        tune,
+        tune_dir,
+    )
 
     text.binary()  # dev scoring needs it; check before the first round of training
     data: Path = args.data
@@ -118,11 +135,12 @@ def cmd_tesstune(args: argparse.Namespace) -> None:
     settings = Settings(args.learning_rate, args.round_lines, args.max_rounds, args.patience)
     results = tune_dir(out, settings) / "dev-results"
     sets = tuple(parse_dev_set(spec) for spec in args.dev_set) or DEV_SETS
+    start, base = start_files(out, args.model, data / "tessdata", args.start_model)
     model = tune(
         out,
         args.model,
-        args.start or out.parent / "kan" / f"{args.model}.lstm",
-        args.base or data / "tessdata" / "kan.traineddata",
+        args.start or start,
+        args.base or base,
         settings,
         lambda tessdata: dev_score(tessdata, args.model, data / "bench", results, sets),
     )
@@ -183,9 +201,10 @@ def cmd_notice_lines(args: argparse.Namespace) -> None:
     from . import corpus
 
     texts = {f.stem: f.read_text(encoding="utf-8") for f in sorted(args.texts.glob("*.txt"))}
-    refs = [f.read_text(encoding="utf-8") for f in sorted(args.refs.glob("*.txt"))]
+    ref_dir = args.refs or args.data / "pilots" / "notices" / "gt"
+    refs = [f.read_text(encoding="utf-8") for f in sorted(ref_dir.glob("*.txt"))]
     if not refs:
-        raise SystemExit(f"no reference texts in {args.refs}; build pilots/notices first")
+        raise SystemExit(f"no reference texts in {ref_dir}; build pilots/notices first")
     corpus.build_notice_lines(
         texts,
         refs,
@@ -207,14 +226,14 @@ def cmd_synth_bench(args: argparse.Namespace) -> None:
 def cmd_synth(args: argparse.Namespace) -> None:
     from . import corpus, fonts, synth, text
 
+    if args.profile_weights and len(args.profile_weights) not in (3, 4):
+        raise SystemExit("--profile-weights takes 3 or 4 shares")
     if args.fonts not in ("ofl", "revival") and not (args.data / "fonts" / "nudi").is_dir():
         raise SystemExit(f"--fonts {args.fonts} needs the Nudi fonts; run `kocr fonts --kagapa`")
     if args.tracking and args.fonts in ("legacy", "all"):
         # A legacy font draws 1 akshara from several glyph codes, each its own cluster.
         raise SystemExit("--tracking would pull legacy Nudi glyphs apart; use another --fonts")
     lines = corpus.read_lines(args.lines or args.data / "corpus" / "lines.tsv")
-    if args.profile_weights and len(args.profile_weights) not in (3, 4):
-        raise SystemExit("--profile-weights takes 3 or 4 shares")
     groups = {
         "ofl": {"google"},
         "revival": {"revival"},
@@ -262,7 +281,7 @@ def cmd_report(args: argparse.Namespace) -> None:
         print(table(args.results, args.split), end="")
 
 
-def main(argv: list[str] | None = None) -> None:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="kocr", description=__doc__)
     parser.add_argument("--data", type=Path, default=Path("data"), help="data directory")
     sub = parser.add_subparsers(required=True)
@@ -329,8 +348,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument(
         "--refs",
         type=Path,
-        default=Path("data/pilots/notices/gt"),
-        help="reference texts of the evaluation pages, kept out of training",
+        help="reference texts of the evaluation pages, kept out of training; "
+        "pilots/notices/gt under the data folder by default",
     )
     p.add_argument("--dev-share", type=float, default=0.1)
     p.set_defaults(func=cmd_notice_lines)
@@ -394,12 +413,19 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--patience", type=int, default=2)
     p.add_argument("--out", type=Path, help="tesstrain data directory")
     p.add_argument(
-        "--start",
-        type=Path,
-        help="network to train from: an .lstm file or a checkpoint; tessdata_best kan by default",
+        "--start-model",
+        default="kan",
+        help="model in data/tessdata that tesstrain's proto model was built from",
     )
     p.add_argument(
-        "--base", type=Path, help="the traineddata the start network came with; kan by default"
+        "--start",
+        type=Path,
+        help="network to train from: an .lstm file or a checkpoint; the start model's by default",
+    )
+    p.add_argument(
+        "--base",
+        type=Path,
+        help="the traineddata the start network came with; the start model's by default",
     )
     p.add_argument(
         "--dev-set",
@@ -439,8 +465,11 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--split", default="test", help="dev, test or all")
     p.add_argument("--by-book", metavar="SET", help="CER per book on 1 set instead")
     p.set_defaults(func=cmd_report)
+    return parser
 
-    args = parser.parse_args(argv)
+
+def main(argv: list[str] | None = None) -> None:
+    args = build_parser().parse_args(argv)
     args.func(args)
 
 

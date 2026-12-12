@@ -126,7 +126,8 @@ def table_rules(ink: np.ndarray, rng: np.random.Generator, p: dict[str, Any]) ->
 
 
 def stamp(shape: tuple[int, int], rng: np.random.Generator, p: dict[str, Any]) -> np.ndarray:
-    """A faint ring of a rubber stamp, partly drawn, crossing the line somewhere."""
+    """A ring of a rubber stamp, partly drawn, crossing the line somewhere. It is lighter than
+    the text; binarizing can turn it black, as a photocopy does."""
     h, w = shape
     layer = Image.new("L", (w, h), 0)
     cx, cy = float(rng.uniform(0, w)), float(rng.uniform(-0.5 * h, 1.5 * h))

@@ -46,6 +46,8 @@ def main() -> int:
     root = args.data / "pilots" / args.pilot
     here = HERE.parent / args.pilot
     variants = [v for v in VARIANTS if (root / v).is_dir()]
+    if not variants:
+        raise SystemExit(f"no page images under {root}; run the pilot's build.py first")
     with (here / "pages.tsv").open(encoding="utf-8", newline="") as f:
         pages = [row["page"] for row in csv.DictReader(f, delimiter="\t")]
     jobs = [

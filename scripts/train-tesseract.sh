@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-FileCopyrightText: 2026 The Open Kannada Authors
 # SPDX-License-Identifier: MIT OR Apache-2.0
-# Fine-tunes Tesseract's tessdata_best `kan` model with tesstrain, on the CPU. The defaults
+# Fine-tunes a Tesseract model, tessdata_best `kan` or START_MODEL, with tesstrain, on the CPU. The defaults
 # follow the kan_ft_ofl4 recipe; docs/training.md lists the data it needs first. Heavy steps run 1 at a
 # time with a time limit. `kocr tesstune` trains in rounds and stops when the dev score stops
 # improving; a rerun resumes after the last round.
@@ -57,8 +57,13 @@ if [ ! -f "$OUT/$MODEL.wordlist" ]; then
   dawg2wordlist "$OUT/start/kan.lstm-unicharset" "$OUT/start/kan.lstm-punc-dawg" "$OUT/$MODEL.punc"
 fi
 
+if [ -f "$OUT/$MODEL.traineddata" ] && [ "$(cat "$OUT/start-model" 2>/dev/null)" != "$START_MODEL" ]; then
+  echo "$OUT holds a proto model from another start model; remove it or use another MODEL" >&2
+  exit 1
+fi
 if [ ! -f "$OUT/$MODEL.traineddata" ]; then
   tesstrain 1800 "$MODEL" proto-model
+  echo "$START_MODEL" > "$OUT/start-model"
 fi
 # Train on every training line; checkpoints are scored on the dev books, never on test.
 heavy 7200 uv run kocr tesstrain-pack --model "$MODEL" --out "$DATA"
@@ -67,7 +72,7 @@ status=0
 # shellcheck disable=SC2086
 heavy "$TRAIN_SECONDS" uv run kocr tesstune --model "$MODEL" --out "$DATA" \
   --learning-rate "$LEARNING_RATE" --round-lines "$ROUND_LINES" \
-  --max-rounds "$MAX_ROUNDS" --patience "$PATIENCE" $TUNE_ARGS \
+  --max-rounds "$MAX_ROUNDS" --patience "$PATIENCE" --start-model "$START_MODEL" $TUNE_ARGS \
   >> "$LOG" 2>&1 || status=$?
 case $status in
   0) tail -n 1 "$LOG" ;;

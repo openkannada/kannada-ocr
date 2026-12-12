@@ -4,6 +4,8 @@
 import importlib.util
 from pathlib import Path
 
+import pytest
+
 SCRIPT = Path(__file__).resolve().parents[1] / "pilots" / "scans" / "build.py"
 spec = importlib.util.spec_from_file_location("scans_build", SCRIPT)
 build = importlib.util.module_from_spec(spec)
@@ -59,5 +61,27 @@ def test_lines_seen_in_training_are_left_out():
         },
         {"kind": "shared-line", "scan_id": "s1", "page": 1, "truth": "ರಾಷ್ಟ್ರೀಯ ಗ್ರಾಮೀಣ ಉದ್ಯೋಗ ಖಾತರಿ ಯೋಜನೆ"},
     ]
-    seen = build.shingles("ಮಾನ್ಯ ಜಿಲ್ಲಾ ಆರೋಗ್ಯ ಮತ್ತು ಕುಟುಂಬ ಕಲ್ಯಾಣ ಅಧಿಕಾರಿಗಳು")
+    seen = build.Seen(["ಮಾನ್ಯ ಜಿಲ್ಲಾ ಆರೋಗ್ಯ ಮತ್ತು ಕುಟುಂಬ ಕಲ್ಯಾಣ ಅಧಿಕಾರಿಗಳು"])
     assert build.references(rows, seen) == {"s1-p1": ["ರಾಷ್ಟ್ರೀಯ ಗ್ರಾಮೀಣ ಉದ್ಯೋಗ ಖಾತರಿ ಯೋಜನೆ"]}
+
+
+def test_short_lines_seen_in_training_are_left_out():
+    seen = build.Seen(["ಜಿಲ್ಲಾ ಆರೋಗ್ಯ ಮತ್ತು ಕುಟುಂಬ ಕಲ್ಯಾಣ ಇಲಾಖೆ", "ಮಾದರಿ ಸಮೀಕ್ಷೆ ಯೋಜನೆ"])
+    assert "ಮಾದರಿ ಸಮೀಕ್ಷೆ ಯೋಜನೆ" in seen
+    assert "ಕುಟುಂಬ ಕಲ್ಯಾಣ" in seen
+    assert "ಸಮೀಕ್ಷೆ ವರದಿ" not in seen
+
+
+def test_a_vowel_sign_in_2_parts_is_not_broken():
+    assert not build.broken("ಕ\u0cc6\u0cc2ಡು")  # ಕೊಡು with ೊ written as ೆ + ೂ
+    assert not build.broken("ಕ\u0cc6\u0cd6ಲಾಸ")  # ಕೈಲಾಸ with ೈ written as ೆ + ೖ
+    assert build.broken("ಕಿಲ್\u0ce2")  # a virama, then a vocalic vowel sign
+
+
+def test_a_page_must_have_as_many_lines_as_pages_tsv_says():
+    refs = {"s1-p1": ["ಒಂದು", "ಎರಡು"]}
+    assert build.page_lines(refs, {"page": "s1-p1", "lines": "2"}) == ["ಒಂದು", "ಎರಡು"]
+    with pytest.raises(SystemExit, match="pages.tsv says 3"):
+        build.page_lines(refs, {"page": "s1-p1", "lines": "3"})
+    with pytest.raises(SystemExit, match="0 reference lines"):
+        build.page_lines(refs, {"page": "s2-p1", "lines": "1"})
