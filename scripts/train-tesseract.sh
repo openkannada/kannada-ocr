@@ -57,7 +57,8 @@ if [ ! -f "$OUT/$MODEL.wordlist" ]; then
   dawg2wordlist "$OUT/start/kan.lstm-unicharset" "$OUT/start/kan.lstm-punc-dawg" "$OUT/$MODEL.punc"
 fi
 
-if [ -f "$OUT/$MODEL.traineddata" ] && [ "$(cat "$OUT/start-model" 2>/dev/null)" != "$START_MODEL" ]; then
+# Folders built before the start-model file was written were all built from kan.
+if [ -f "$OUT/$MODEL.traineddata" ] && [ "$(cat "$OUT/start-model" 2>/dev/null || echo kan)" != "$START_MODEL" ]; then
   echo "$OUT holds a proto model from another start model; remove it or use another MODEL" >&2
   exit 1
 fi

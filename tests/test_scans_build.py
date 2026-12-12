@@ -76,6 +76,7 @@ def test_a_vowel_sign_in_2_parts_is_not_broken():
     assert not build.broken("ಕ\u0cc6\u0cc2ಡು")  # ಕೊಡು with ೊ written as ೆ + ೂ
     assert not build.broken("ಕ\u0cc6\u0cd6ಲಾಸ")  # ಕೈಲಾಸ with ೈ written as ೆ + ೖ
     assert build.broken("ಕಿಲ್\u0ce2")  # a virama, then a vocalic vowel sign
+    assert build.broken("ಕಾ\u0cd5ಲ")  # a length mark that NFC cannot join to the sign before it
 
 
 def test_a_page_must_have_as_many_lines_as_pages_tsv_says():

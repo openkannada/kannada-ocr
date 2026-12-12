@@ -43,7 +43,7 @@ SIGN = "\u0c81-\u0c83\u0cbc\u0cbe-\u0ccd\u0cd5\u0cd6\u0ce2\u0ce3\u0cf3"
 BROKEN = re.compile(
     rf"(?:^|\s)[{SIGN}]"  # a sign that starts a word
     # a vowel sign, then a vowel sign or virama
-    r"|[\u0cbe-\u0ccc\u0ce2\u0ce3][\u0cbc\u0cbe-\u0ccd\u0ce2\u0ce3]"
+    r"|[\u0cbe-\u0ccc\u0ce2\u0ce3][\u0cbc\u0cbe-\u0ccd\u0cd5\u0cd6\u0ce2\u0ce3]"
     r"|\u0ccd[\u0cbc-\u0ccd\u0ce2\u0ce3]"  # a virama, then a sign or another virama
 )
 """A syllable that the clean copy's conversion broke. Text is checked in NFC, so a 2-part
@@ -199,7 +199,10 @@ def main() -> int:
         ]
         write_tsv(HERE / "pages.tsv", ["page", "scan", "lines"], pages)
     scans_by_id = {s["scan"]: s for s in read_tsv(HERE / "scans.tsv")}
-    for row in read_tsv(HERE / "pages.tsv"):
+    listed = read_tsv(HERE / "pages.tsv")
+    for row in listed:
+        page_lines(refs, row)
+    for row in listed:
         scan = scans_by_id[row["scan"]]
         pdf = root / "pdf" / f"{scan['scan']}.pdf"
         if not pdf.exists():
