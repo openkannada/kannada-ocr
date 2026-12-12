@@ -16,6 +16,7 @@ PATIENCE=${PATIENCE:-2}
 TRAIN_SECONDS=${TRAIN_SECONDS:-21600}
 GT_ARGS=${GT_ARGS:---synth synth-v0 synth-v1-ofl synth-v2-revival}
 TUNE_ARGS=${TUNE_ARGS:-}
+START_MODEL=${START_MODEL:-kan}
 MAKE=${MAKE:-gmake}
 TESSTRAIN_COMMIT=405346a3a67d8e4e049341d1da6a4b752e0b8351
 TOOL=$REPO/data/tools/tesstrain
@@ -32,7 +33,7 @@ LANGDATA="$DATA/langdata/radical-stroke.txt $DATA/langdata/Kannada.unicharset $D
 # tesstrain <seconds> <model name> <make target>; only the unicharset and proto model come from
 # tesstrain, since its 1 Tesseract call per line is slow; `kocr tesstrain-pack` writes the .lstmf.
 tesstrain() {
-  heavy "$1" "$MAKE" -C "$TOOL" -j2 MODEL_NAME="$2" START_MODEL=kan TESSDATA="$TESSDATA" \
+  heavy "$1" "$MAKE" -C "$TOOL" -j2 MODEL_NAME="$2" START_MODEL="$START_MODEL" TESSDATA="$TESSDATA" \
     DATA_DIR="$DATA" LANG_TYPE=Indic PY_CMD="$REPO/.venv/bin/python" \
     TESSERACT_LANGDATA="$LANGDATA" "$3"
 }

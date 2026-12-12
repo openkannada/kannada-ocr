@@ -1,0 +1,46 @@
+{
+ "model": "tesseract-5.5.5-kan_ft_gov1-psm4",
+ "set": "wikisource-old",
+ "split": "test",
+ "transform": null,
+ "sampled_from": 144,
+ "date": "2026-12-12",
+ "seconds_per_item": 1.201,
+ "items": 60,
+ "cer": 0.058084945491209274,
+ "wer": 0.34820239680426096,
+ "aer": 0.08573324485733246,
+ "chars": {
+  "edits": 3687,
+  "reference": 63476
+ },
+ "words": {
+  "edits": 2615,
+  "reference": 7510
+ },
+ "aksharas": {
+  "edits": 3230,
+  "reference": 37675
+ },
+ "wrong_script_items": 0,
+ "cer_by_group": {
+  "Katha sangraha or Canarese selections prose Part VI Proverbs.djvu": 0.1169,
+  "Yugaantara - Gokaak.pdf": 0.0703,
+  "ಇಂದ್ರವಜ್ರ.djvu": 0.1364,
+  "ಐತಿಹಾಸಿಕ ಕಥಾವಳಿ-ಪಂಜೆ ಮಂಗೇಶರಾವ್.pdf": 0.0374,
+  "ಕನ್ನಡದ ಬಾವುಟ.djvu": 0.0583,
+  "ಕರ್ನಾಟಕ ಗತವೈಭವ.djvu": 0.1604,
+  "ಚಂದ್ರಮತಿ.djvu": 0.0215,
+  "ಚೆಲುವು.djvu": 0.0242,
+  "ಪರಂತಪ ವಿಜಯ ೨.djvu": 0.0779,
+  "ಪೊನ್ನಮ್ಮ-ಗೌರಮ್ಮ.pdf": 0.0656,
+  "ಭವತೀ ಕಾತ್ಯಾಯನೀ.djvu": 0.057,
+  "ಯುಗಳಾಂಗುರೀಯ.djvu": 0.0454,
+  "ರಮಾನಂದ.djvu": 0.0712,
+  "ಶ್ರೀರಾಮಕೃಷ್ಣ ಪರಮಹಂಸರ ಚರಿತ್ರೆ.djvu": 0.0363,
+  "ಸುಶೀಲೆ.djvu": 0.1171,
+  "ಸೃಷ್ಟಿವ್ಯಾಪಾರಗಳ ನಿರೀಕ್ಷಣೆ.djvu": 0.0534,
+  "ಹಳ್ಳಿಯ ಚಿತ್ರಗಳು.djvu": 0.0307,
+  "ಹೂಬಿಸಿಲು-ಶ್ಯಾಮಲಾದೇವಿ.pdf": 0.0796
+ }
+}

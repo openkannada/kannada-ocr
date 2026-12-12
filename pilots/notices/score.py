@@ -3,7 +3,7 @@
 
 """Scores the notice OCR against kannadi's conversion of the same pages.
 
-Usage: uv run python pilots/notices/score.py [--data data]
+Usage: uv run python pilots/notices/score.py [--data data] [--pilot notices] [--model NAME ...]
 
 Each reference line with at least 6 Kannada letters is matched to the closest stretch of
 its page's OCR, Kannada words only, and scored by kocr-text. Every run is scored as
@@ -30,6 +30,7 @@ from kannada_ocr.linematch import closest_stretch, project
 HERE = Path(__file__).resolve().parent
 MIN_LETTERS = 6
 RESAMPLES = 2000
+VARIANTS = ("clean", "scan")
 VOWELS = {"A", "AA", "I", "II", "U", "UU", "E", "EE", "AI", "O", "OO", "AU"}
 JOINERS = {0x200C: None, 0x200D: None}
 """The scorer leaves joiners out (rule S2 of the normalization profile), so matching and the
@@ -120,8 +121,9 @@ def interval(a: dict, b: dict) -> tuple[float, float]:
 
 
 def markdown(report: dict, pages: int, docs: int) -> str:
+    lines = next(iter(report.values()))["lines"]
     rows = [
-        f"{pages} pages from {docs} documents, {report['clean/kan']['lines']} reference lines.",
+        f"{pages} pages from {docs} documents, {lines} reference lines.",
         "",
         "| Images | Model | Cleanup | CER | WER | Akshara error rate |",
         "|---|---|---|---|---|---|",
@@ -148,6 +150,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data", type=Path, default=Path("data"))
     parser.add_argument(
+        "--pilot", default="notices", help="pilot folder: notices, or scans for real scans"
+    )
+    parser.add_argument(
         "--model",
         action="append",
         help="models to score, repeatable; each is compared with the one before it; "
@@ -155,12 +160,14 @@ def main() -> int:
     )
     args = parser.parse_args()
     models = args.model or ["kan", "kan_ft_ofl4"]
-    root = args.data / "pilots" / "notices"
-    with (HERE / "pages.tsv").open(encoding="utf-8", newline="") as f:
+    root = args.data / "pilots" / args.pilot
+    here = HERE.parent / args.pilot
+    variants = [v for v in VARIANTS if (root / v).is_dir()]
+    with (here / "pages.tsv").open(encoding="utf-8", newline="") as f:
         pages = [row["page"] for row in csv.DictReader(f, delimiter="\t")]
     refs = {page: text.normalize(lines_of(root, page)) for page in pages}
     report: dict = {}
-    for variant in ("clean", "scan"):
+    for variant in variants:
         for model in models:
             for fix in (False, True):
                 key = f"{variant}/{model}" + ("+cleanup" if fix else "")
@@ -168,12 +175,12 @@ def main() -> int:
                 print(key, {k: round(report[key][k], 4) for k in ("cer", "wer", "aer")})
     report["differences"] = {}
     for before, after in zip(models, models[1:], strict=False):
-        for variant in ("clean", "scan"):
+        for variant in variants:
             for fix in ("", "+cleanup"):
                 a, b = report[f"{variant}/{before}{fix}"], report[f"{variant}/{after}{fix}"]
                 name = f"`{before}` minus `{after}`, {variant}{fix}"
                 report["differences"][name] = (*interval(a, b), a["cer"] - b["cer"])
-    out = HERE / "results"
+    out = here / "results"
     out.mkdir(exist_ok=True)
     (out / "scores.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"

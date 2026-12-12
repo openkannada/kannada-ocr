@@ -3,10 +3,10 @@
 
 """Reads every clean and scan-like notice page with each Tesseract model.
 
-Usage: uv run python pilots/notices/ocr.py --tessdata DIR [--data data] [--model NAME ...]
-       [--workers 2]
+Usage: uv run python pilots/notices/ocr.py --tessdata DIR [--data data] [--pilot notices]
+       [--model NAME ...] [--workers 2]
 
-Text goes to <data>/pilots/notices/ocr/<variant>/<model>/<page>.txt. Pages already read
+Text goes to <data>/pilots/<pilot>/ocr/<variant>/<model>/<page>.txt. Pages already read
 are skipped.
 """
 
@@ -37,15 +37,20 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--tessdata", type=Path, required=True)
     parser.add_argument("--data", type=Path, default=Path("data"))
+    parser.add_argument(
+        "--pilot", default="notices", help="pilot folder: notices, or scans for real scans"
+    )
     parser.add_argument("--model", action="append")
     parser.add_argument("--workers", type=int, default=2, choices=range(1, 5))
     args = parser.parse_args()
-    root = args.data / "pilots" / "notices"
-    with (HERE / "pages.tsv").open(encoding="utf-8", newline="") as f:
+    root = args.data / "pilots" / args.pilot
+    here = HERE.parent / args.pilot
+    variants = [v for v in VARIANTS if (root / v).is_dir()]
+    with (here / "pages.tsv").open(encoding="utf-8", newline="") as f:
         pages = [row["page"] for row in csv.DictReader(f, delimiter="\t")]
     jobs = [
         (root / variant / f"{page}.png", root / "ocr" / variant / model / f"{page}.txt", model)
-        for variant in VARIANTS
+        for variant in variants
         for model in args.model or MODELS
         for page in pages
     ]
