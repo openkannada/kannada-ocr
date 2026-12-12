@@ -4,11 +4,18 @@
 
 ### Added
 
+- `kan_ft_gov1`, a model for Karnataka government documents: `kan_ft_ofl4` fine-tuned further, with 21,798 lines of notice text rendered in Nudi fonts and a new office-scan damage profile in its training data. On 106 held-out notice pages its CER is 1.42% against 1.74% for `kan_ft_ofl4` on clean renders and 3.24% against 4.01% on scan-like copies. On real scans it is ahead within the noise, 2.57% against 2.71%. It is worse on the degraded-words set, 17.3% against 15.8%, so `kan_ft_ofl4` stays the general model. It is trained on renders in Nudi fonts, which have no license, so it is not published.
+- `pilots/scans`: OCR on real scans of notices, scored on sentences that a clean PDF also prints, with lines seen in training left out.
+- The `scan` damage profile in `kannada_ocr.degrade`: toner spread, table rules, stamps, skew, blur, downscaling, noise, and binarizing or JPEG loss. The older profiles give the same images as before.
+- `kocr notice-lines` cuts text lines from converted notices, split into train and dev by document, without lines that share 20 characters with any evaluation reference. `kocr synth --lines` renders them, `kocr synth-bench` turns a rendered set into an evaluation set, `kocr tesstrain-gt --nudi-synth` adds rendered Nudi lines to the ground truth, and `kocr tesstune --start-model --start --base --dev-set` continue from another model and score other dev sets.
+
 - `pilots/notices`: OCR on 106 pages of 63 Karnataka government notices typed in Nudi, scored against kannadi's conversion of the same PDF pages, on clean renders and on scan-like copies. `kan_ft_ofl4` reads them at 1.74% CER, against 2.31% for stock `kan` (a difference of 0.56 points, 95% interval 0.32 to 0.86), and at 4.01% against 4.64% on the scan-like copies.
 - `kocr clean` and `kannada_ocr.cleanup`: a zero right after a Kannada letter or vowel sign becomes the anusvara ಂ, and a ZWNJ after a Kannada virama and not before a consonant is left out. Stock `kan` often reads ಂ as ೦ on notices; the cleanup takes its CER there from 2.31% to 2.07% and its word error rate from 9.81% to 8.35%.
 
 ### Changed
 
+- `train-tesseract.sh` reads `START_MODEL` and `TUNE_ARGS`, trains from the start model's network, and stops if a model folder holds a proto model from another start model.
+- `pilots/notices/ocr.py` and `score.py` take `--pilot` and any number of `--model`.
 - The zero rule for proofread Wikisource labels (`wslines.fix_proofreading`) is now the cleanup's rule, and it also fixes a zero after an independent vowel, as in ಒ೦ದು.
 
 ## [0.3.0] - 2026-12-03

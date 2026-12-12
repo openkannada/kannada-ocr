@@ -1,0 +1,862 @@
+{
+ "scan/kan": {
+  "lines": 281,
+  "cer": 0.033853577621955816,
+  "wer": 0.12435233160621761,
+  "aer": 0.045542014111610005,
+  "classes": {
+   "delete consonant": 105,
+   "replace consonant": 77,
+   "delete vowel sign": 58,
+   "replace anusvara or visarga": 33,
+   "replace vowel sign": 28,
+   "insert consonant": 27,
+   "insert vowel sign": 22,
+   "delete virama": 20,
+   "delete space": 18,
+   "insert space": 18,
+   "replace vowel": 10,
+   "delete anusvara or visarga": 8,
+   "insert virama": 8,
+   "insert digit": 6,
+   "delete vowel": 5,
+   "replace virama": 3,
+   "insert anusvara or visarga": 1,
+   "replace space": 1,
+   "insert vowel": 1
+  },
+  "substitutions": {
+   "ಂ>೦": 30,
+   "ದ>ಧ": 5,
+   "ೀ>ಿ": 3,
+   "ಾ>ೆ": 2,
+   "ೋ>ೊ": 2,
+   "ವ>ಏ": 2,
+   "ಯ>ತ": 2,
+   "ಅ>ಆ": 2,
+   "ಆ>ಅ": 2,
+   "ತ>ಮ": 2,
+   "ು>ೊ": 2,
+   "ಮ>ಳ": 2,
+   "ಋ>ಯ": 2,
+   "ಳ>ಕ": 2,
+   "ಿ>ೆ": 2,
+   "ಜ>ಹ": 2,
+   "ವ>ದ": 2,
+   "ಷ>ಪ": 2,
+   "ಆ>ತ": 2,
+   "ಷ>ು": 2,
+   "ಸ>ಫ": 2,
+   "ಬ>ಭ": 2,
+   "ು>ೂ": 2,
+   "ಲ>ದ": 1,
+   "ಧ>ರ": 1,
+   "ಿ>್": 1,
+   "ಕ> ": 1,
+   "ನ>ಕ": 1,
+   "ಿ>ಾ": 1,
+   "ಧ>ದ": 1
+  },
+  "documents": {
+   "0446d8bb9ccdeeb5": [
+    55,
+    968
+   ],
+   "25b253e90c67e17c": [
+    0,
+    12
+   ],
+   "33661a6a6e482469": [
+    44,
+    1972
+   ],
+   "58016733cc4a8fd1": [
+    1,
+    363
+   ],
+   "5db59911dc077003": [
+    54,
+    2633
+   ],
+   "68e26ae2005c64d7": [
+    9,
+    162
+   ],
+   "6a99770f184c9fbd": [
+    10,
+    170
+   ],
+   "6f5225fd816a4b9b": [
+    21,
+    1139
+   ],
+   "74810ed2066c15fa": [
+    20,
+    225
+   ],
+   "77e9294f7884be84": [
+    0,
+    64
+   ],
+   "88ae2aeca4f8dd82": [
+    8,
+    36
+   ],
+   "91ee9fbccd033f27": [
+    0,
+    35
+   ],
+   "96b40a2ae2c22e5e": [
+    5,
+    21
+   ],
+   "9cf76e63a1ed2e75": [
+    9,
+    69
+   ],
+   "9df51f3740d02ac3": [
+    17,
+    144
+   ],
+   "a06f2c982bee8f86": [
+    0,
+    12
+   ],
+   "a2fbec9df4bdc617": [
+    65,
+    510
+   ],
+   "bb3a01700caaa496": [
+    24,
+    351
+   ],
+   "c9f8501c688324ff": [
+    31,
+    1544
+   ],
+   "dec5b311239f4bc5": [
+    76,
+    2833
+   ]
+  }
+ },
+ "scan/kan+cleanup": {
+  "lines": 281,
+  "cer": 0.03151624820930408,
+  "wer": 0.1070811744386874,
+  "aer": 0.03758819756254009,
+  "classes": {
+   "delete consonant": 105,
+   "replace consonant": 77,
+   "delete vowel sign": 58,
+   "replace vowel sign": 28,
+   "insert consonant": 27,
+   "insert vowel sign": 22,
+   "delete virama": 20,
+   "delete space": 18,
+   "insert space": 18,
+   "replace vowel": 10,
+   "delete anusvara or visarga": 8,
+   "insert virama": 8,
+   "delete vowel": 5,
+   "insert digit": 5,
+   "replace virama": 3,
+   "replace anusvara or visarga": 3,
+   "insert anusvara or visarga": 1,
+   "replace space": 1,
+   "insert vowel": 1
+  },
+  "substitutions": {
+   "ದ>ಧ": 5,
+   "ೀ>ಿ": 3,
+   "ಾ>ೆ": 2,
+   "ೋ>ೊ": 2,
+   "ವ>ಏ": 2,
+   "ಯ>ತ": 2,
+   "ಅ>ಆ": 2,
+   "ಆ>ಅ": 2,
+   "ತ>ಮ": 2,
+   "ು>ೊ": 2,
+   "ಮ>ಳ": 2,
+   "ಋ>ಯ": 2,
+   "ಳ>ಕ": 2,
+   "ಿ>ೆ": 2,
+   "ಜ>ಹ": 2,
+   "ವ>ದ": 2,
+   "ಷ>ಪ": 2,
+   "ಆ>ತ": 2,
+   "ಷ>ು": 2,
+   "ಸ>ಫ": 2,
+   "ಬ>ಭ": 2,
+   "ು>ೂ": 2,
+   "ಲ>ದ": 1,
+   "ಧ>ರ": 1,
+   "ಿ>್": 1,
+   "ಕ> ": 1,
+   "ನ>ಕ": 1,
+   "ಿ>ಾ": 1,
+   "ಧ>ದ": 1,
+   "ಕ>ಚ": 1
+  },
+  "documents": {
+   "0446d8bb9ccdeeb5": [
+    55,
+    968
+   ],
+   "25b253e90c67e17c": [
+    0,
+    12
+   ],
+   "33661a6a6e482469": [
+    42,
+    1972
+   ],
+   "58016733cc4a8fd1": [
+    1,
+    363
+   ],
+   "5db59911dc077003": [
+    45,
+    2633
+   ],
+   "68e26ae2005c64d7": [
+    9,
+    162
+   ],
+   "6a99770f184c9fbd": [
+    10,
+    170
+   ],
+   "6f5225fd816a4b9b": [
+    19,
+    1139
+   ],
+   "74810ed2066c15fa": [
+    20,
+    225
+   ],
+   "77e9294f7884be84": [
+    0,
+    64
+   ],
+   "88ae2aeca4f8dd82": [
+    8,
+    36
+   ],
+   "91ee9fbccd033f27": [
+    0,
+    35
+   ],
+   "96b40a2ae2c22e5e": [
+    5,
+    21
+   ],
+   "9cf76e63a1ed2e75": [
+    9,
+    69
+   ],
+   "9df51f3740d02ac3": [
+    17,
+    144
+   ],
+   "a06f2c982bee8f86": [
+    0,
+    12
+   ],
+   "a2fbec9df4bdc617": [
+    51,
+    510
+   ],
+   "bb3a01700caaa496": [
+    23,
+    351
+   ],
+   "c9f8501c688324ff": [
+    28,
+    1544
+   ],
+   "dec5b311239f4bc5": [
+    76,
+    2833
+   ]
+  }
+ },
+ "scan/kan_ft_ofl4": {
+  "lines": 281,
+  "cer": 0.0270677825529669,
+  "wer": 0.09038572251007485,
+  "aer": 0.03284156510583708,
+  "classes": {
+   "delete consonant": 96,
+   "replace consonant": 60,
+   "delete vowel sign": 53,
+   "replace vowel sign": 30,
+   "insert consonant": 23,
+   "delete space": 17,
+   "insert vowel sign": 15,
+   "insert space": 15,
+   "delete virama": 14,
+   "delete anusvara or visarga": 9,
+   "replace vowel": 9,
+   "insert virama": 6,
+   "delete vowel": 5,
+   "replace virama": 2,
+   "insert digit": 2,
+   "replace anusvara or visarga": 2,
+   "insert anusvara or visarga": 1
+  },
+  "substitutions": {
+   "ದ>ಧ": 6,
+   "ರ>್": 3,
+   "ೀ>ಿ": 3,
+   "ಾ>ೆ": 2,
+   "ೋ>ೊ": 2,
+   "ತ>ಮ": 2,
+   "ು>ೊ": 2,
+   "ಮ>ಳ": 2,
+   "ಋ>ಚ": 2,
+   "ಳ>ಕ": 2,
+   "ಮ>ಉ": 2,
+   "ಾ>ತ": 2,
+   "ಛ>ಚ": 2,
+   "ಷ>ಪ": 2,
+   "ಆ>ತ": 2,
+   "ಟ>ಸ": 2,
+   "ೃ>ಷ": 2,
+   "ಬ>ಭ": 2,
+   "ು>ೂ": 2,
+   "ಲ>ದ": 1,
+   "ಧ>ರ": 1,
+   "ಿ>್": 1,
+   "ಕ> ": 1,
+   "ನ>ಕ": 1,
+   "ಿ>ಾ": 1,
+   "ಧ>ದ": 1,
+   "ೋ>ಾ": 1,
+   "ಗ>ದ": 1,
+   "ಥ>ಭ": 1,
+   "ಪ>ಛ": 1
+  },
+  "documents": {
+   "0446d8bb9ccdeeb5": [
+    55,
+    968
+   ],
+   "25b253e90c67e17c": [
+    0,
+    12
+   ],
+   "33661a6a6e482469": [
+    17,
+    1972
+   ],
+   "58016733cc4a8fd1": [
+    0,
+    363
+   ],
+   "5db59911dc077003": [
+    41,
+    2633
+   ],
+   "68e26ae2005c64d7": [
+    10,
+    162
+   ],
+   "6a99770f184c9fbd": [
+    11,
+    170
+   ],
+   "6f5225fd816a4b9b": [
+    15,
+    1139
+   ],
+   "74810ed2066c15fa": [
+    20,
+    225
+   ],
+   "77e9294f7884be84": [
+    2,
+    64
+   ],
+   "88ae2aeca4f8dd82": [
+    4,
+    36
+   ],
+   "91ee9fbccd033f27": [
+    0,
+    35
+   ],
+   "96b40a2ae2c22e5e": [
+    5,
+    21
+   ],
+   "9cf76e63a1ed2e75": [
+    4,
+    69
+   ],
+   "9df51f3740d02ac3": [
+    17,
+    144
+   ],
+   "a06f2c982bee8f86": [
+    0,
+    12
+   ],
+   "a2fbec9df4bdc617": [
+    41,
+    510
+   ],
+   "bb3a01700caaa496": [
+    21,
+    351
+   ],
+   "c9f8501c688324ff": [
+    26,
+    1544
+   ],
+   "dec5b311239f4bc5": [
+    70,
+    2833
+   ]
+  }
+ },
+ "scan/kan_ft_ofl4+cleanup": {
+  "lines": 281,
+  "cer": 0.0270677825529669,
+  "wer": 0.09038572251007485,
+  "aer": 0.03284156510583708,
+  "classes": {
+   "delete consonant": 96,
+   "replace consonant": 60,
+   "delete vowel sign": 53,
+   "replace vowel sign": 30,
+   "insert consonant": 23,
+   "delete space": 17,
+   "insert vowel sign": 15,
+   "insert space": 15,
+   "delete virama": 14,
+   "delete anusvara or visarga": 9,
+   "replace vowel": 9,
+   "insert virama": 6,
+   "delete vowel": 5,
+   "replace virama": 2,
+   "insert digit": 2,
+   "replace anusvara or visarga": 2,
+   "insert anusvara or visarga": 1
+  },
+  "substitutions": {
+   "ದ>ಧ": 6,
+   "ರ>್": 3,
+   "ೀ>ಿ": 3,
+   "ಾ>ೆ": 2,
+   "ೋ>ೊ": 2,
+   "ತ>ಮ": 2,
+   "ು>ೊ": 2,
+   "ಮ>ಳ": 2,
+   "ಋ>ಚ": 2,
+   "ಳ>ಕ": 2,
+   "ಮ>ಉ": 2,
+   "ಾ>ತ": 2,
+   "ಛ>ಚ": 2,
+   "ಷ>ಪ": 2,
+   "ಆ>ತ": 2,
+   "ಟ>ಸ": 2,
+   "ೃ>ಷ": 2,
+   "ಬ>ಭ": 2,
+   "ು>ೂ": 2,
+   "ಲ>ದ": 1,
+   "ಧ>ರ": 1,
+   "ಿ>್": 1,
+   "ಕ> ": 1,
+   "ನ>ಕ": 1,
+   "ಿ>ಾ": 1,
+   "ಧ>ದ": 1,
+   "ೋ>ಾ": 1,
+   "ಗ>ದ": 1,
+   "ಥ>ಭ": 1,
+   "ಪ>ಛ": 1
+  },
+  "documents": {
+   "0446d8bb9ccdeeb5": [
+    55,
+    968
+   ],
+   "25b253e90c67e17c": [
+    0,
+    12
+   ],
+   "33661a6a6e482469": [
+    17,
+    1972
+   ],
+   "58016733cc4a8fd1": [
+    0,
+    363
+   ],
+   "5db59911dc077003": [
+    41,
+    2633
+   ],
+   "68e26ae2005c64d7": [
+    10,
+    162
+   ],
+   "6a99770f184c9fbd": [
+    11,
+    170
+   ],
+   "6f5225fd816a4b9b": [
+    15,
+    1139
+   ],
+   "74810ed2066c15fa": [
+    20,
+    225
+   ],
+   "77e9294f7884be84": [
+    2,
+    64
+   ],
+   "88ae2aeca4f8dd82": [
+    4,
+    36
+   ],
+   "91ee9fbccd033f27": [
+    0,
+    35
+   ],
+   "96b40a2ae2c22e5e": [
+    5,
+    21
+   ],
+   "9cf76e63a1ed2e75": [
+    4,
+    69
+   ],
+   "9df51f3740d02ac3": [
+    17,
+    144
+   ],
+   "a06f2c982bee8f86": [
+    0,
+    12
+   ],
+   "a2fbec9df4bdc617": [
+    41,
+    510
+   ],
+   "bb3a01700caaa496": [
+    21,
+    351
+   ],
+   "c9f8501c688324ff": [
+    26,
+    1544
+   ],
+   "dec5b311239f4bc5": [
+    70,
+    2833
+   ]
+  }
+ },
+ "scan/kan_ft_gov1": {
+  "lines": 281,
+  "cer": 0.025710623539169117,
+  "wer": 0.08290155440414508,
+  "aer": 0.031173829377806286,
+  "classes": {
+   "delete consonant": 89,
+   "replace consonant": 55,
+   "delete vowel sign": 52,
+   "replace vowel sign": 27,
+   "insert consonant": 22,
+   "delete space": 17,
+   "insert vowel sign": 16,
+   "insert space": 13,
+   "delete virama": 12,
+   "delete anusvara or visarga": 9,
+   "replace vowel": 8,
+   "insert virama": 7,
+   "delete vowel": 5,
+   "replace virama": 3,
+   "insert digit": 3,
+   "replace anusvara or visarga": 2,
+   "insert anusvara or visarga": 1
+  },
+  "substitutions": {
+   "ದ>ಧ": 5,
+   "ೀ>ಿ": 3,
+   "ಾ>ೆ": 2,
+   "ೋ>ೊ": 2,
+   "ಧ>ದ": 2,
+   "ಿ>ೆ": 2,
+   "ತ>ಮ": 2,
+   "ು>ೊ": 2,
+   "ಮ>ಳ": 2,
+   "ಋ>ಹ": 2,
+   "ಮ>ಉ": 2,
+   "ಾ>ತ": 2,
+   "ರ>್": 2,
+   "ಛ>ಚ": 2,
+   "ಷ>ಪ": 2,
+   "ಆ>ತ": 2,
+   "ಬ>ಭ": 2,
+   "ು>ೂ": 2,
+   "ಲ>ದ": 1,
+   "ಧ>ರ": 1,
+   "ಿ>್": 1,
+   "ಕ> ": 1,
+   "ನ>ಕ": 1,
+   "ಿ>ಾ": 1,
+   "ಥ>ಭ": 1,
+   "ಪ>ಛ": 1,
+   "್>ೇ": 1,
+   "ಕ>೫": 1,
+   "ನ>ಇ": 1,
+   "ಟ>ಬ": 1
+  },
+  "documents": {
+   "0446d8bb9ccdeeb5": [
+    55,
+    968
+   ],
+   "25b253e90c67e17c": [
+    0,
+    12
+   ],
+   "33661a6a6e482469": [
+    11,
+    1972
+   ],
+   "58016733cc4a8fd1": [
+    0,
+    363
+   ],
+   "5db59911dc077003": [
+    41,
+    2633
+   ],
+   "68e26ae2005c64d7": [
+    8,
+    162
+   ],
+   "6a99770f184c9fbd": [
+    12,
+    170
+   ],
+   "6f5225fd816a4b9b": [
+    8,
+    1139
+   ],
+   "74810ed2066c15fa": [
+    20,
+    225
+   ],
+   "77e9294f7884be84": [
+    1,
+    64
+   ],
+   "88ae2aeca4f8dd82": [
+    8,
+    36
+   ],
+   "91ee9fbccd033f27": [
+    0,
+    35
+   ],
+   "96b40a2ae2c22e5e": [
+    5,
+    21
+   ],
+   "9cf76e63a1ed2e75": [
+    0,
+    69
+   ],
+   "9df51f3740d02ac3": [
+    17,
+    144
+   ],
+   "a06f2c982bee8f86": [
+    0,
+    12
+   ],
+   "a2fbec9df4bdc617": [
+    42,
+    510
+   ],
+   "bb3a01700caaa496": [
+    23,
+    351
+   ],
+   "c9f8501c688324ff": [
+    20,
+    1544
+   ],
+   "dec5b311239f4bc5": [
+    70,
+    2833
+   ]
+  }
+ },
+ "scan/kan_ft_gov1+cleanup": {
+  "lines": 281,
+  "cer": 0.025710623539169117,
+  "wer": 0.08290155440414508,
+  "aer": 0.031173829377806286,
+  "classes": {
+   "delete consonant": 89,
+   "replace consonant": 55,
+   "delete vowel sign": 52,
+   "replace vowel sign": 27,
+   "insert consonant": 22,
+   "delete space": 17,
+   "insert vowel sign": 16,
+   "insert space": 13,
+   "delete virama": 12,
+   "delete anusvara or visarga": 9,
+   "replace vowel": 8,
+   "insert virama": 7,
+   "delete vowel": 5,
+   "replace virama": 3,
+   "insert digit": 3,
+   "replace anusvara or visarga": 2,
+   "insert anusvara or visarga": 1
+  },
+  "substitutions": {
+   "ದ>ಧ": 5,
+   "ೀ>ಿ": 3,
+   "ಾ>ೆ": 2,
+   "ೋ>ೊ": 2,
+   "ಧ>ದ": 2,
+   "ಿ>ೆ": 2,
+   "ತ>ಮ": 2,
+   "ು>ೊ": 2,
+   "ಮ>ಳ": 2,
+   "ಋ>ಹ": 2,
+   "ಮ>ಉ": 2,
+   "ಾ>ತ": 2,
+   "ರ>್": 2,
+   "ಛ>ಚ": 2,
+   "ಷ>ಪ": 2,
+   "ಆ>ತ": 2,
+   "ಬ>ಭ": 2,
+   "ು>ೂ": 2,
+   "ಲ>ದ": 1,
+   "ಧ>ರ": 1,
+   "ಿ>್": 1,
+   "ಕ> ": 1,
+   "ನ>ಕ": 1,
+   "ಿ>ಾ": 1,
+   "ಥ>ಭ": 1,
+   "ಪ>ಛ": 1,
+   "್>ೇ": 1,
+   "ಕ>೫": 1,
+   "ನ>ಇ": 1,
+   "ಟ>ಬ": 1
+  },
+  "documents": {
+   "0446d8bb9ccdeeb5": [
+    55,
+    968
+   ],
+   "25b253e90c67e17c": [
+    0,
+    12
+   ],
+   "33661a6a6e482469": [
+    11,
+    1972
+   ],
+   "58016733cc4a8fd1": [
+    0,
+    363
+   ],
+   "5db59911dc077003": [
+    41,
+    2633
+   ],
+   "68e26ae2005c64d7": [
+    8,
+    162
+   ],
+   "6a99770f184c9fbd": [
+    12,
+    170
+   ],
+   "6f5225fd816a4b9b": [
+    8,
+    1139
+   ],
+   "74810ed2066c15fa": [
+    20,
+    225
+   ],
+   "77e9294f7884be84": [
+    1,
+    64
+   ],
+   "88ae2aeca4f8dd82": [
+    8,
+    36
+   ],
+   "91ee9fbccd033f27": [
+    0,
+    35
+   ],
+   "96b40a2ae2c22e5e": [
+    5,
+    21
+   ],
+   "9cf76e63a1ed2e75": [
+    0,
+    69
+   ],
+   "9df51f3740d02ac3": [
+    17,
+    144
+   ],
+   "a06f2c982bee8f86": [
+    0,
+    12
+   ],
+   "a2fbec9df4bdc617": [
+    42,
+    510
+   ],
+   "bb3a01700caaa496": [
+    23,
+    351
+   ],
+   "c9f8501c688324ff": [
+    20,
+    1544
+   ],
+   "dec5b311239f4bc5": [
+    70,
+    2833
+   ]
+  }
+ },
+ "differences": {
+  "`kan` minus `kan_ft_ofl4`, scan": [
+   0.002858832807570978,
+   0.012486197230952178,
+   0.006785795068988916
+  ],
+  "`kan` minus `kan_ft_ofl4`, scan+cleanup": [
+   0.0016071428571428571,
+   0.008419007528535579,
+   0.004448465656337178
+  ],
+  "`kan_ft_ofl4` minus `kan_ft_gov1`, scan": [
+   -0.0006213881811967936,
+   0.003263126668644319,
+   0.0013571590137977825
+  ],
+  "`kan_ft_ofl4` minus `kan_ft_gov1`, scan+cleanup": [
+   -0.0006213881811967936,
+   0.003263126668644319,
+   0.0013571590137977825
+  ]
+ }
+}

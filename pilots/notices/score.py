@@ -3,7 +3,7 @@
 
 """Scores the notice OCR against kannadi's conversion of the same pages.
 
-Usage: uv run python pilots/notices/score.py [--data data]
+Usage: uv run python pilots/notices/score.py [--data data] [--pilot notices] [--model NAME ...]
 
 Each reference line with at least 6 Kannada letters is matched to the closest stretch of
 its page's OCR, Kannada words only, and scored by kocr-text. Every run is scored as
@@ -30,6 +30,7 @@ from kannada_ocr.linematch import closest_stretch, project
 HERE = Path(__file__).resolve().parent
 MIN_LETTERS = 6
 RESAMPLES = 2000
+VARIANTS = ("clean", "scan")
 VOWELS = {"A", "AA", "I", "II", "U", "UU", "E", "EE", "AI", "O", "OO", "AU"}
 JOINERS = {0x200C: None, 0x200D: None}
 """The scorer leaves joiners out (rule S2 of the normalization profile), so matching and the
@@ -119,9 +120,22 @@ def interval(a: dict, b: dict) -> tuple[float, float]:
     return diffs[int(0.025 * RESAMPLES)], diffs[int(0.975 * RESAMPLES) - 1]
 
 
+def differences(report: dict, models: list[str], variants: list[str]) -> dict:
+    """CER of each model minus the next one's, with its interval, per variant and cleanup."""
+    found = {}
+    for before, after in zip(models, models[1:], strict=False):
+        for variant in variants:
+            for fix in ("", "+cleanup"):
+                a, b = report[f"{variant}/{before}{fix}"], report[f"{variant}/{after}{fix}"]
+                name = f"`{before}` minus `{after}`, {variant}{fix}"
+                found[name] = (*interval(a, b), a["cer"] - b["cer"])
+    return found
+
+
 def markdown(report: dict, pages: int, docs: int) -> str:
+    lines = next(iter(report.values()))["lines"]
     rows = [
-        f"{pages} pages from {docs} documents, {report['clean/kan']['lines']} reference lines.",
+        f"{pages} pages from {docs} documents, {lines} reference lines.",
         "",
         "| Images | Model | Cleanup | CER | WER | Akshara error rate |",
         "|---|---|---|---|---|---|",
@@ -138,11 +152,7 @@ def markdown(report: dict, pages: int, docs: int) -> str:
             *(f"{100 * r[k]:.2f}%" for k in ("cer", "wer", "aer")),
         )
         rows.append("| " + " | ".join(cells) + " |")
-    rows += [
-        "",
-        "Stock `kan` minus `kan_ft_ofl4` in CER points, 95% interval from resampling documents:",
-        "",
-    ]
+    rows += ["", "Differences in CER points, 95% interval from resampling documents:", ""]
     for key, (low, high, diff) in report["differences"].items():
         rows.append(f"- {key}: {100 * diff:+.2f} ({100 * low:+.2f} to {100 * high:+.2f})")
     return "\n".join(rows) + "\n"
@@ -151,24 +161,34 @@ def markdown(report: dict, pages: int, docs: int) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data", type=Path, default=Path("data"))
+    parser.add_argument(
+        "--pilot", default="notices", help="pilot folder: notices, or scans for real scans"
+    )
+    parser.add_argument(
+        "--model",
+        action="append",
+        help="models to score, repeatable; each is compared with the one before it; "
+        "kan and kan_ft_ofl4 by default",
+    )
     args = parser.parse_args()
-    root = args.data / "pilots" / "notices"
-    with (HERE / "pages.tsv").open(encoding="utf-8", newline="") as f:
+    models = args.model or ["kan", "kan_ft_ofl4"]
+    root = args.data / "pilots" / args.pilot
+    here = HERE.parent / args.pilot
+    variants = [v for v in VARIANTS if (root / v).is_dir()]
+    if not variants:
+        raise SystemExit(f"no page images under {root}; run the pilot's build.py first")
+    with (here / "pages.tsv").open(encoding="utf-8", newline="") as f:
         pages = [row["page"] for row in csv.DictReader(f, delimiter="\t")]
     refs = {page: text.normalize(lines_of(root, page)) for page in pages}
     report: dict = {}
-    for variant in ("clean", "scan"):
-        for model in ("kan", "kan_ft_ofl4"):
+    for variant in variants:
+        for model in models:
             for fix in (False, True):
                 key = f"{variant}/{model}" + ("+cleanup" if fix else "")
                 report[key] = run(root, pages, refs, f"{variant}/{model}", fix)
                 print(key, {k: round(report[key][k], 4) for k in ("cer", "wer", "aer")})
-    report["differences"] = {}
-    for variant in ("clean", "scan"):
-        for fix in ("", "+cleanup"):
-            a, b = report[f"{variant}/kan{fix}"], report[f"{variant}/kan_ft_ofl4{fix}"]
-            report["differences"][f"{variant}{fix}"] = (*interval(a, b), a["cer"] - b["cer"])
-    out = HERE / "results"
+    report["differences"] = differences(report, models, variants)
+    out = here / "results"
     out.mkdir(exist_ok=True)
     (out / "scores.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"

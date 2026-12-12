@@ -1,0 +1,47 @@
+{
+ "model": "tesseract-5.5.5-kan_ft_gov1-psm4",
+ "set": "mile-pages",
+ "split": "test",
+ "transform": null,
+ "sampled_from": 190,
+ "date": "2026-12-12",
+ "seconds_per_item": 2.848,
+ "items": 30,
+ "cer": 0.09618864065449968,
+ "wer": 0.2558100652064872,
+ "aer": 0.11359713185499934,
+ "chars": {
+  "edits": 4891,
+  "reference": 50848
+ },
+ "words": {
+  "edits": 1530,
+  "reference": 5981
+ },
+ "aksharas": {
+  "edits": 3422,
+  "reference": 30124
+ },
+ "wrong_script_items": 0,
+ "cer_by_group": {
+  "Kan_034": 0.0125,
+  "Kan_035": 0.0206,
+  "Kan_046": 0.008,
+  "Kan_052": 0.0082,
+  "Kan_167": 0.033,
+  "Kan_168": 0.0051,
+  "Kan_169": 0.631,
+  "Kan_176": 0.0274,
+  "Kan_177": 0.0214,
+  "Kan_178": 0.0246,
+  "Kan_179": 0.026,
+  "Kan_202": 0.0563,
+  "Kan_212": 0.0168,
+  "Kan_213": 0.0495,
+  "Kan_218": 0.0184,
+  "Kan_259": 0.0604,
+  "Kan_327": 0.0826,
+  "Kan_344": 0.0263,
+  "Kan_347": 0.0612
+ }
+}

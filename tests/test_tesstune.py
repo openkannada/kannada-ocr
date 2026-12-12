@@ -112,3 +112,9 @@ def test_tesstune_needs_the_scorer_before_it_trains(tmp_path, monkeypatch):
             cli.main(["tesstune", "--model", "kan_x", "--out", str(tmp_path)])
     finally:
         text.binary.cache_clear()
+
+
+def test_dev_sets_are_read_as_name_limit_and_page_mode():
+    assert tesstune.parse_dev_set("notices-dev") == ("notices-dev", None, 3)
+    assert tesstune.parse_dev_set("mile-lines:600") == ("mile-lines", 600, 3)
+    assert tesstune.parse_dev_set("wikisource-old::4") == ("wikisource-old", None, 4)

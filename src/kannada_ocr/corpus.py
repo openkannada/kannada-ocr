@@ -9,6 +9,7 @@ benchmark reference is dropped, so a model trained on these lines has not read t
 
 from __future__ import annotations
 
+import hashlib
 import random
 import re
 from collections.abc import Iterable, Iterator
@@ -106,24 +107,88 @@ def build_lines(
                     if len(line) >= 8 and kannada_share(line) >= MIN_KANNADA_SHARE:
                         candidates.append(line)
         rng.shuffle(candidates)
-        kept = 0
-        dropped = 0
-        for normalized in _normalize_all(candidates):
-            if kept >= per_source:
-                break
-            if normalized in seen:
-                continue
-            if shingles(normalized) & banned:
-                dropped += 1
-                continue
-            seen.add(normalized)
-            rows.append(f"{source}\t{normalized}")
-            kept += 1
-        counts[source] = kept
-        log(f"{source}: {len(candidates)} candidates, kept {kept}, {dropped} overlap the benchmark")
+        kept, dropped = _keep(candidates, banned, seen, per_source)
+        rows += [f"{source}\t{line}" for line in kept]
+        counts[source] = len(kept)
+        log(
+            f"{source}: {len(candidates)} candidates, kept {len(kept)}, "
+            f"{dropped} overlap the benchmark"
+        )
     rng.shuffle(rows)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    return counts
+
+
+def _keep(
+    candidates: list[str], banned: set[str], seen: set[str], limit: int | None
+) -> tuple[list[str], int]:
+    """Normalized candidates that are new to `seen` and share no window with `banned`, up to
+    `limit`; also how many were dropped for the overlap. Adds the kept lines to `seen`."""
+    kept: list[str] = []
+    dropped = 0
+    for normalized in _normalize_all(candidates):
+        if limit is not None and len(kept) >= limit:
+            break
+        if normalized in seen:
+            continue
+        if shingles(normalized) & banned:
+            dropped += 1
+            continue
+        seen.add(normalized)
+        kept.append(normalized)
+    return kept, dropped
+
+
+def notice_split(doc: str, dev_share: float) -> str:
+    """`dev` or `train` for a document, from a hash of its name, so a document's lines all
+    go to 1 split."""
+    bucket = int(hashlib.sha256(doc.encode()).hexdigest()[:8], 16) / 2**32
+    return "dev" if bucket < dev_share else "train"
+
+
+def build_notice_lines(
+    texts: dict[str, str],
+    refs: list[str],
+    bench_dirs: list[Path],
+    out: Path,
+    dev_share: float = 0.1,
+    seed: int = 0,
+    log=print,
+) -> dict[str, int]:
+    """Writes the printed lines of government notices for rendering, by document split.
+
+    `texts` maps a document name to its Unicode text. Each printed line is cut to
+    printed-line length. Lines sharing a 20-character window with `refs`, the
+    reference text of the evaluation pages, or with a benchmark reference are dropped,
+    and a dev line also seen in a train document is dropped. Writes `<out>-train.tsv` and
+    `<out>-dev.tsv` as `notices<TAB>text`.
+    """
+    rng = random.Random(seed)
+    banned = benchmark_shingles(bench_dirs)
+    for ref in text.normalize([" ".join(r.split()) for r in refs]):
+        banned |= shingles(ref)
+    candidates: dict[str, list[str]] = {"train": [], "dev": []}
+    for doc in sorted(texts):
+        split = candidates[notice_split(doc, dev_share)]
+        for printed in texts[doc].splitlines():
+            for line in chunk(" ".join(printed.split()), rng):
+                if (
+                    len(line) >= 8
+                    and "\ufffd" not in line
+                    and kannada_share(line) >= MIN_KANNADA_SHARE
+                ):
+                    split.append(line)
+    seen: set[str] = set()
+    counts = {}
+    for split in ("train", "dev"):
+        rng.shuffle(candidates[split])
+        kept, dropped = _keep(candidates[split], banned, seen, None)
+        path = out.with_name(f"{out.name}-{split}.tsv")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("".join(f"notices\t{line}\n" for line in kept), encoding="utf-8")
+        counts[split] = len(kept)
+        log(f"{split}: {len(candidates[split])} candidates, kept {len(kept)}, {dropped} overlap")
     return counts
 
 

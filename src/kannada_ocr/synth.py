@@ -31,7 +31,7 @@ from .render import render
 GB = 1024**3
 TO_LATIN = str.maketrans("೦೧೨೩೪೫೬೭೮೯", "0123456789")
 TO_KANNADA = str.maketrans("0123456789", "೦೧೨೩೪೫೬೭೮೯")
-PROFILE_WEIGHTS = (0.2, 0.4, 0.4)
+PROFILE_WEIGHTS = (0.2, 0.4, 0.4, 0.0)
 SIZES = (24, 64)
 
 
@@ -43,8 +43,9 @@ class Plan:
     nudi: tuple[str | None, ...] = ()
     """Each line in Nudi glyph codes, or None if it cannot be encoded exactly. Needed
     only when `fonts` has legacy fonts."""
-    profile_weights: tuple[float, float, float] = PROFILE_WEIGHTS
-    """Shares of the clean, print and letterpress profiles."""
+    profile_weights: tuple[float, ...] = PROFILE_WEIGHTS
+    """Shares of the clean, print, letterpress and scan profiles. Missing shares are 0, so a
+    plan written before the scan profile existed draws the same images."""
     tracking: float = 0.0
     """Most extra space between clusters, in ems, for half the lines; 0 draws no number, so
     sets made before this option reproduce exactly."""
@@ -98,7 +99,8 @@ def make_sample(plan: Plan, index: int) -> dict[str, Any] | None:
         return None
     ghost_text = plan.text_for(font, int(rng.integers(len(plan.lines))))
     ghost = render(font.face, ghost_text, size) if ghost_text is not None else None
-    profile = PROFILES[int(rng.choice(len(PROFILES), p=plan.profile_weights))]
+    weights = plan.profile_weights + (0.0,) * (len(PROFILES) - len(plan.profile_weights))
+    profile = PROFILES[int(rng.choice(len(PROFILES), p=weights))]
     page, params = degrade(ink, profile, rng, ghost)
     if tracking:
         params["tracking"] = round(tracking, 3)
@@ -257,3 +259,30 @@ def preview(out: Path, path: Path, count: int = 24) -> None:
         sheet.paste(im, (0, y))
         y += im.height + 4
     sheet.save(path)
+
+
+def to_imagefolder(synth_dir: Path, bench_dir: Path, split: str) -> int:
+    """Writes a synthetic set as an evaluation set of lines in 1 split, so `evaluate` and
+    the dev scoring of `tesstune` can read it. Returns the number of lines."""
+    from .dataset import ImageFolderWriter
+
+    count = 0
+    with ImageFolderWriter(bench_dir) as writer:
+        for shard in sorted((synth_dir / "data").glob("*.parquet")):
+            table = pq.read_table(shard, columns=["image", "text", "design"])
+            for i, (image, label, design) in enumerate(
+                zip(
+                    *(table.column(c).to_pylist() for c in ("image", "text", "design")), strict=True
+                )
+            ):
+                with Image.open(io.BytesIO(image["bytes"])) as im:
+                    writer.add(
+                        f"{shard.stem}_{i:05d}",
+                        im.convert("L"),
+                        label,
+                        level="line",
+                        group=design,
+                        split=split,
+                    )
+                count += 1
+    return count

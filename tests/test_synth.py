@@ -9,7 +9,7 @@ import pytest
 from PIL import Image
 
 from kannada_ocr.fonts import Font
-from kannada_ocr.synth import Plan, generate, label_for, make_sample
+from kannada_ocr.synth import Plan, generate, label_for, make_sample, to_imagefolder
 
 
 def font(face, digit_style=None):
@@ -148,3 +148,25 @@ def test_tracking_spreads_some_lines_and_records_it(noto):
     spread = [p["tracking"] for p in params if "tracking" in p]
     assert 5 < len(spread) < 35
     assert all(0 < t <= 0.1 for t in spread)
+
+
+def test_a_plan_with_3_shares_draws_what_it_drew_before_the_scan_profile(noto):
+    lines = [("w", "ಕನ್ನಡ ನಾಡು"), ("w", "ಹಳೆಯ ಪುಸ್ತಕ")]
+    old = Plan(lines=lines, fonts=[font(noto)], seed=9, profile_weights=(0.2, 0.4, 0.4))
+    new = Plan(lines=lines, fonts=[font(noto)], seed=9, profile_weights=(0.2, 0.4, 0.4, 0.0))
+    assert [make_sample(old, i) for i in range(12)] == [make_sample(new, i) for i in range(12)]
+
+
+def test_the_scan_share_draws_office_scans(noto):
+    plan = Plan(lines=[("w", "ಕನ್ನಡ")], fonts=[font(noto)], seed=1, profile_weights=(0, 0, 0, 1))
+    profiles = {json.loads(make_sample(plan, i)["degradation"])["profile"] for i in range(10)}
+    assert profiles == {"scan"}
+
+
+def test_a_synthetic_set_becomes_an_evaluation_set_of_lines(tmp_path, noto):
+    plan = Plan(lines=[("notices", "ಜಿಲ್ಲಾ ಪಂಚಾಯತ್")], fonts=[font(noto)], seed=0)
+    generate(plan, tmp_path / "synth", 3, workers=1, log=lambda _: None)
+    assert to_imagefolder(tmp_path / "synth", tmp_path / "bench", "dev") == 3
+    rows = [json.loads(r) for r in (tmp_path / "bench" / "metadata.jsonl").read_text().splitlines()]
+    assert {(r["split"], r["level"], r["text"]) for r in rows} == {("dev", "line", "ಜಿಲ್ಲಾ ಪಂಚಾಯತ್")}
+    assert all((tmp_path / "bench" / r["file_name"]).is_file() for r in rows)
