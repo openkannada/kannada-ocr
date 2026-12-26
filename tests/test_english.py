@@ -68,12 +68,32 @@ def test_a_sign_between_2_english_words_is_kept():
     assert add_english(kannada, page(*both[:2])) == "ಅವರು Commissioner"
     unsure = [both[0], (220, 20, "&", "60"), both[2]]
     assert add_english(kannada, page(*unsure)) == "ಅವರು Commissioner Chair"
+    in_kannada = [both[0], (220, 20, "ಮ", "93"), both[2]]
+    assert add_english(kannada, page(*in_kannada)) == "ಅವರು Commissioner Chair"
+    for sign_line in (1, 2):
+        split = row(5, 1, 1, 120, 90, "Commissioner") + row(5, sign_line, 2, 220, 20, "&")
+        split += row(5, 2, 3, 250, 90, "Chair")
+        assert add_english(kannada, HEAD + split) == "ಅವರು Commissioner Chair"
 
 
 def test_a_letter_with_a_number_is_english():
     kannada = page((0, 200, "839646,", "60"))
     assert add_english(kannada, page((0, 200, "P-39646,", "92"))) == "P-39646,"
     assert add_english(kannada, page((0, 200, "P-3", "92"))) == "839646,"
+    kannada = page((0, 200, "ಏ-39646,", "95"))
+    assert add_english(kannada, page((0, 200, "P-39646,", "92"))) == "P-39646,"
+
+
+def test_a_number_the_kannada_model_is_surer_of_is_kept():
+    for number, code in [("2019", "Z019"), ("8123", "B123"), ("(೨೦೧೯),", "Z019")]:
+        kannada = page((0, 90, number, "96"), (100, 90, "ರಂದು", "95"))
+        assert add_english(kannada, page((0, 90, code, "85"))) == f"{number} ರಂದು"
+    kannada = page((0, 90, "2019", "96"), (100, 200, "839646,", "22"))
+    both = page((0, 90, "2019", "96"), (100, 200, "P-39646,", "92"))
+    assert add_english(kannada, both) == "2019 P-39646,"
+    assert (
+        add_english(page((0, 90, "110", "96")), page((0, 90, "Intelligent", "85"))) == "Intelligent"
+    )
 
 
 def test_lines_and_paragraphs_are_kept():

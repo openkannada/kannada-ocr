@@ -24,7 +24,9 @@ Tested with Tesseract 5.5.5. Use `--psm 4` for old 1-column books and `--psm 3` 
 
 ### Pages with English words
 
-The model has no Latin letters, so it reads "Intelligent" as digits and stray signs. `kocr read` reads the page twice, once with the model alone and once with Tesseract's English model beside it, and takes a word from the second reading only where it is clearly English. It also adds English words that the first reading missed, to the line they are on. Every Kannada word stays as the Kannada model read it.
+The model has no Latin letters, so it reads "Intelligent" as digits and stray signs. `kocr read` reads the page twice, once with the model alone and once with Tesseract's English model beside it, and takes a word from the second reading only where it is clearly English. It also adds English words that the first reading missed, to the line they are on. Every Kannada word stays as the Kannada model read it, and so does a number that it is surer of.
+
+A line on which the first reading finds nothing is still lost, so a page that is all English can come out empty.
 
 ```sh
 curl -L -o tessdata/eng.traineddata https://github.com/tesseract-ocr/tessdata_best/raw/9ddc24e750eec0994223a9edc3fcb434a2244f3b/eng.traineddata

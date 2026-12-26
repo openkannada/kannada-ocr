@@ -29,14 +29,18 @@ KANNADA_LETTER = re.compile(r"[\u0c80-\u0ce5\u0cf1-\u0cf3]")
 """Without the digits, which is how a Kannada model reads most English."""
 CODE = re.compile(r"\(?[A-Z][-/.]?\d{2,}[,.;)]*")
 """A letter and a number, such as P-39646."""
+NUMBER = re.compile(r"\W*\d[\d\W]*")
 
 
 def add_english(kannada_tsv: str, both_tsv: str) -> str:
     """The text of `kannada_tsv` with the sure English words of `both_tsv` in their places."""
     kannada = words(kannada_tsv)
     real = [w for w in kannada if _is_kannada(w)]
+    numbers = [w for w in kannada if NUMBER.fullmatch(w.text)]
     english = [
-        w for w in _english(words(both_tsv)) if not any(_overlap(k, w) > MIN_OVERLAP for k in real)
+        w
+        for w in _english(words(both_tsv))
+        if not any(_overlap(k, w) > MIN_OVERLAP for k in real) and not _is_number(w, numbers)
     ]
     placed: set[Word] = set()
     lines: list[tuple[tuple[int, int, int], list[Word]]] = []
@@ -96,6 +100,13 @@ def _is_english(word: Word) -> bool:
 
 def _is_kannada(word: Word) -> bool:
     return len(KANNADA_LETTER.findall(word.text)) > len(word.text) / 2
+
+
+def _is_number(word: Word, numbers: list[Word]) -> bool:
+    """Whether a code such as Z019 is a number that the Kannada model read more surely: 2019."""
+    return bool(CODE.fullmatch(word.text)) and any(
+        n.conf > word.conf and _overlap(n, word) > MIN_OVERLAP for n in numbers
+    )
 
 
 def _overlap(a: Word, b: Word) -> float:

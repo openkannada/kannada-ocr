@@ -5,31 +5,31 @@
  "transform": null,
  "sampled_from": 144,
  "date": "2026-12-26",
- "seconds_per_item": 2.822,
+ "seconds_per_item": 2.011,
  "items": 144,
- "cer": 0.06068583083689209,
- "wer": 0.3522642115405203,
- "aer": 0.08988644011665795,
+ "cer": 0.058206386640321246,
+ "wer": 0.3494272561824216,
+ "aer": 0.08566667022765391,
  "chars": {
-  "edits": 9521,
+  "edits": 9132,
   "reference": 156890
  },
  "words": {
-  "edits": 6581,
+  "edits": 6528,
   "reference": 18682
  },
  "aksharas": {
-  "edits": 8414,
+  "edits": 8019,
   "reference": 93607
  },
  "wrong_script_items": 0,
  "cer_by_group": {
-  "Katha sangraha or Canarese selections prose Part VI Proverbs.djvu": 0.0876,
+  "Katha sangraha or Canarese selections prose Part VI Proverbs.djvu": 0.0789,
   "Yugaantara - Gokaak.pdf": 0.0498,
   "ಇಂದ್ರವಜ್ರ.djvu": 0.105,
   "ಐತಿಹಾಸಿಕ ಕಥಾವಳಿ-ಪಂಜೆ ಮಂಗೇಶರಾವ್.pdf": 0.0414,
   "ಕನ್ನಡದ ಬಾವುಟ.djvu": 0.0429,
-  "ಕರ್ನಾಟಕ ಗತವೈಭವ.djvu": 0.0987,
+  "ಕರ್ನಾಟಕ ಗತವೈಭವ.djvu": 0.0654,
   "ಚಂದ್ರಮತಿ.djvu": 0.024,
   "ಚೆಲುವು.djvu": 0.036,
   "ಪರಂತಪ ವಿಜಯ ೨.djvu": 0.0786,
