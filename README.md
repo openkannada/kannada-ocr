@@ -48,17 +48,17 @@ Plain `tesseract -l kan_ft_ofl4+eng` finds the same English words but also turns
 
 ## Results
 
-Character error rate on the test split, lower is better, on the samples shared by every model. Tesseract 5.5.4 throughout; dots.mocr is `mlx-community/dots.mocr-8bit`, a vision-language model.
+Character error rate on the test split, lower is better, on the samples shared by every model. `kan_ft_ofl4` ran on Tesseract 5.5.5 and stock `kan` on 5.5.4; dots.mocr is `mlx-community/dots.mocr-8bit`, a vision-language model.
 
-| Set | Stock `kan` | `kan_ft_ofl3` | dots.mocr |
+| Set | Stock `kan` | `kan_ft_ofl4` | dots.mocr |
 |---|---|---|---|
-| Old print 1868 to 1948, 60 Wikisource pages, psm 4 | 8.7% | 6.0% | 7.0% |
-| Degraded words from old books, 400 | 24.4% | 17.0% | 29.1% |
-| Modern print, 600 MILE lines | 3.8% | 2.8% | 2.0% |
-| Modern print, 30 MILE pages, psm 3 | 7.3% | 5.4% | 4.3% |
+| Old print 1868 to 1948, 60 Wikisource pages, psm 4 | 8.7% | 5.8% | 7.0% |
+| Degraded words from old books, 400 | 24.4% | 14.8% | 29.1% |
+| Modern print, 600 MILE lines | 3.8% | 2.7% | 2.0% |
+| Modern print, 30 MILE pages, psm 3 | 7.3% | 5.5% | 4.3% |
 
-- `kan_ft_ofl3` beats stock `kan` on every set, by 1.0 to 7.4 points.
-- It beats dots.mocr on old print and degraded words and reads a page about 30 times faster; dots.mocr is better on modern print, and much better on the oldest type, such as the 1868 Canarese selections (3.4% against 10.8%).
+- `kan_ft_ofl4` beats stock `kan` on every set, by 1.1 to 9.6 points.
+- It beats dots.mocr on old print and degraded words and reads a page about 30 times faster; dots.mocr is better on modern print, and much better on the oldest type, such as the 1868 Canarese selections.
 - dots.mocr answers many degraded words in Telugu or Tamil script (13.5% of outputs).
 
 [docs/results.md](docs/results.md) has every model, every set in full, word and akshara error rates, timings, and how the sets and metrics are defined.
