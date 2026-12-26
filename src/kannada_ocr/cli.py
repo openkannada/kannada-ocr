@@ -176,8 +176,13 @@ def cmd_eval(args: argparse.Namespace) -> None:
 def cmd_read(args: argparse.Namespace) -> None:
     from .baselines.tesseract import Tesseract
 
+    for image in args.images:
+        if not image.is_file():
+            raise SystemExit(f"{image}: no such file")
     reader = Tesseract(args.tessdata, lang=f"{args.model}+eng", page_mode=args.psm)
     for image in args.images:
+        if len(args.images) > 1:
+            print(f"== {image}")
         print(reader.recognize(image, "page"))
 
 

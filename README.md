@@ -42,7 +42,7 @@ Character error rate on the test split, both columns on Tesseract 5.5.6:
 | Old books with Latin letters, psm 4 | 17 | 9.4% | 8.7% |
 | Old books without, psm 4 | 127 | 5.7% | 5.7% |
 
-It takes about 3 times as long: 3.9 seconds a page against 1.3.
+It takes about 3 times as long: 4.1 seconds a page against 1.2.
 
 Plain `tesseract -l kan_ft_ofl4+eng` finds the same English words but also turns some Kannada into English.
 

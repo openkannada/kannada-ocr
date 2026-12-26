@@ -28,9 +28,19 @@ def test_unsure_short_and_mixed_words_are_left_out():
         assert add_english(KANNADA, both) == "ಅವರು 1110೮111 ಎಂದರು", text
 
 
-def test_1_english_word_over_2_kannada_ones_appears_once():
+def test_1_english_word_over_2_misread_ones_appears_once():
+    kannada = page((0, 100, "೧110", "40"), (120, 200, "1110೮111", "40"), (340, 80, "ಎಂದರು", "95"))
     both = page((0, 320, "Intelligent", "96"))
-    assert add_english(KANNADA, both) == "Intelligent ಎಂದರು"
+    assert add_english(kannada, both) == "Intelligent ಎಂದರು"
+
+
+def test_a_word_read_in_kannada_letters_is_never_replaced():
+    kannada = page((0, 300, "(ಸಾವಕಾಶವಾಗಿ", "60"), (320, 90, "ಮಾತು", "60"), (420, 90, "೦೦೮", "40"))
+    narrow = page((200, 50, "Ind", "95"))
+    wide = page((200, 200, "Ind", "95"))
+    assert add_english(kannada, narrow) == "(ಸಾವಕಾಶವಾಗಿ ಮಾತು ೦೦೮"
+    assert add_english(kannada, wide) == "(ಸಾವಕಾಶವಾಗಿ ಮಾತು ೦೦೮"
+    assert add_english(kannada, page((420, 90, "the", "95"))) == "(ಸಾವಕಾಶವಾಗಿ ಮಾತು the"
 
 
 def test_an_english_word_elsewhere_is_ignored():

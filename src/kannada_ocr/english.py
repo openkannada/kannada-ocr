@@ -6,8 +6,8 @@
 A Kannada model has no Latin letters, so it reads "Intelligent" as digits and stray signs.
 Tesseract's own `kan+eng` reads English but also turns some Kannada words into English ones.
 So the page is read both ways, and an English word replaces what the Kannada model read in the
-same place only when it is long enough and Tesseract is sure of it. Everything else stays as the
-Kannada model read it.
+same place only when it is long enough, Tesseract is sure of it, and the Kannada model did not
+read Kannada letters there. Everything else stays as the Kannada model read it.
 """
 
 from __future__ import annotations
@@ -24,14 +24,22 @@ MIN_OVERLAP = 0.5
 
 LATIN = re.compile(r"[A-Za-z]")
 KANNADA = re.compile(r"[\u0c80-\u0cff]")
+KANNADA_LETTER = re.compile(r"[\u0c80-\u0ce5\u0cf1-\u0cf3]")
+"""Without the digits, which is how a Kannada model reads most English."""
 
 
 def add_english(kannada_tsv: str, both_tsv: str) -> str:
     """The text of `kannada_tsv` with the sure English words of `both_tsv` in their places."""
-    english = [w for w in words(both_tsv) if _is_english(w)]
+    kannada = words(kannada_tsv)
+    real = [w for w in kannada if _is_kannada(w)]
+    english = [
+        w
+        for w in words(both_tsv)
+        if _is_english(w) and not any(_overlap(k, w) > MIN_OVERLAP for k in real)
+    ]
     placed: set[Word] = set()
     out: list[tuple[tuple[int, int, int], str]] = []
-    for word in words(kannada_tsv):
+    for word in kannada:
         here = [e for e in english if _overlap(word, e) > MIN_OVERLAP]
         if not here:
             out.append((word.line, word.text))
@@ -51,6 +59,10 @@ def _is_english(word: Word) -> bool:
         and len(LATIN.findall(word.text)) >= MIN_LETTERS
         and not KANNADA.search(word.text)
     )
+
+
+def _is_kannada(word: Word) -> bool:
+    return len(KANNADA_LETTER.findall(word.text)) > len(word.text) / 2
 
 
 def _overlap(a: Word, b: Word) -> float:
