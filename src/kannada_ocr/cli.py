@@ -173,6 +173,19 @@ def cmd_eval(args: argparse.Namespace) -> None:
         evaluate(recognizer, bench, args.results, split, args.limit, transform=transform)
 
 
+def cmd_read(args: argparse.Namespace) -> None:
+    from .baselines.tesseract import Tesseract
+
+    for image in args.images:
+        if not image.is_file():
+            raise SystemExit(f"{image}: no such file")
+    reader = Tesseract(args.tessdata, lang=f"{args.model}+eng", page_mode=args.psm)
+    for image in args.images:
+        if len(args.images) > 1:
+            print(f"== {image}")
+        print(reader.recognize(image, "page"))
+
+
 def cmd_fonts(args: argparse.Namespace) -> None:
     from . import fonts
 
@@ -302,6 +315,13 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("corpus", help="cut text lines for rendering from the text dumps")
     p.add_argument("--per-source", type=int, default=200_000)
     p.set_defaults(func=cmd_corpus)
+
+    p = sub.add_parser("read", help="read page images, English words included, to stdout")
+    p.add_argument("images", nargs="+", type=Path)
+    p.add_argument("--tessdata", type=Path, default=Path("tessdata"))
+    p.add_argument("--model", default="kan_ft_ofl4")
+    p.add_argument("--psm", type=int, default=3, help="4 for old 1-column books; default 3")
+    p.set_defaults(func=cmd_read)
 
     p = sub.add_parser("clean", help="fix zeros read for ಂ and stray ZWNJs in OCR text")
     p.add_argument("files", nargs="*", type=Path, help="text files to fix in place; else stdin")
@@ -447,7 +467,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "model",
         help="'tesseract', 'tesseract-psm4', 'tesseract@<lang>' for data/tessdata/<lang>"
-        ".traineddata, or an mlx-vlm model id",
+        ".traineddata, '...@<lang>+eng' to keep English words too, or an mlx-vlm model id",
     )
     p.add_argument("sets", nargs="+", choices=BENCH_SETS)
     p.add_argument("--split", default="test", choices=("test", "dev", "all"))

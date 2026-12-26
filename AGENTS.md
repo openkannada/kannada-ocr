@@ -51,7 +51,8 @@ src/kannada_ocr/        Python
   linematch.py          scores page OCR against sampled reference lines, script by script
   cleanup.py            fixes zeros read for the anusvara and stray ZWNJs in OCR output
   pilot.py              page lists, with URLs and checksums, for OCR pilots
-  tesstsv.py            Tesseract TSV output as text lines with boxes, cut at wide gaps
+  tesstsv.py            Tesseract TSV output as words, or as text lines cut at wide gaps
+  english.py            puts the English words of a `kan+eng` reading into a Kannada one
   ziegler.py            cuts Ziegler's dictionary OCR into entries, fields and a confidence flag
   spelling.py           Hunspell in batches and a plain English word list
   wslines.py            cuts labeled training lines from Wikisource scans

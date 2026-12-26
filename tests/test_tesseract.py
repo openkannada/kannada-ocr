@@ -4,6 +4,7 @@
 import shutil
 
 import pytest
+from test_tesstsv import HEAD
 
 from kannada_ocr.baselines.tesseract import Tesseract
 
@@ -34,3 +35,19 @@ def test_cli_model_names_pick_language_and_page_mode(tmp_path):
     (tmp_path / "tessdata" / "kan_ft.traineddata").write_bytes(b"")
     recognizer = _recognizer("tesseract-psm4@kan_ft", tmp_path)
     assert (recognizer.lang, recognizer.page_mode) == ("kan_ft", 4)
+
+
+@pytest.mark.skipif(shutil.which("tesseract") is None, reason="tesseract is not installed")
+def test_reading_english_too_needs_the_english_model_and_is_named(tmp_path, monkeypatch):
+    (tmp_path / "kan_ft.traineddata").write_bytes(b"")
+    with pytest.raises(FileNotFoundError, match="eng"):
+        Tesseract(tmp_path, lang="kan_ft+eng")
+    (tmp_path / "eng.traineddata").write_bytes(b"")
+    reader = Tesseract(tmp_path, lang="kan_ft+eng")
+    assert (reader.lang, reader.name.endswith("-kan_ft+eng")) == ("kan_ft", True)
+    asked = []
+    monkeypatch.setattr(
+        reader, "_run", lambda i, level, lang, tsv: asked.append((lang, tsv)) or HEAD
+    )
+    assert reader.recognize(tmp_path / "page.png", "page") == ""
+    assert asked == [("kan_ft", True), ("kan_ft+eng", True)]
