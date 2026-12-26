@@ -1,20 +1,60 @@
 # SPDX-FileCopyrightText: 2026 The Open Kannada Authors
 # SPDX-License-Identifier: MIT OR Apache-2.0
 
-"""Text lines with boxes from Tesseract's TSV output, cut into segments at wide gaps.
+"""Words and text lines with boxes from Tesseract's TSV output.
 
-A dictionary line can hold 2 pieces of text far apart: the end of the line, and a turnover
-(the last syllables of the line below, set at the right). A gap wider than GAP times the
-line height ends a segment, so a later step can tell the pieces apart.
+`segments` cuts lines at wide gaps. A dictionary line can hold 2 pieces of text far apart:
+the end of the line, and a turnover (the last syllables of the line below, set at the right).
+A gap wider than GAP times the line height ends a segment, so a later step can tell the pieces
+apart.
 """
 
 from __future__ import annotations
 
 import csv
 import io
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 GAP = 0.6
+
+
+@dataclass(frozen=True)
+class Word:
+    line: tuple[int, int, int]
+    """The word's block, paragraph and line."""
+    left: int
+    top: int
+    right: int
+    bottom: int
+    conf: float
+    """Tesseract's confidence, 0 to 100."""
+    text: str
+
+
+def words(tsv: str) -> list[Word]:
+    """Every word in `tsv`, in reading order."""
+    return [
+        Word(
+            line=(int(row["block_num"]), int(row["par_num"]), int(row["line_num"])),
+            left=int(row["left"]),
+            top=int(row["top"]),
+            right=_right(row),
+            bottom=int(row["top"]) + int(row["height"]),
+            conf=float(row["conf"]),
+            text=row["text"].strip(),
+        )
+        for row in _rows(tsv)
+        if _is_word(row)
+    ]
+
+
+def _rows(tsv: str) -> Iterator[dict[str, str]]:
+    return csv.DictReader(io.StringIO(tsv), delimiter="\t", quoting=csv.QUOTE_NONE)
+
+
+def _is_word(row: dict[str, str]) -> bool:
+    return row["level"] == "5" and bool(row["text"].strip())
 
 
 @dataclass(frozen=True)
@@ -34,11 +74,11 @@ def segments(tsv: str, dx: int = 0, dy: int = 0) -> list[Segment]:
     """The segments of every line in `tsv`, in reading order, boxes moved by (dx, dy)."""
     lines: dict[tuple[str, str, str], list[dict[str, str]]] = {}
     heights: dict[tuple[str, str, str], int] = {}
-    for row in csv.DictReader(io.StringIO(tsv), delimiter="\t", quoting=csv.QUOTE_NONE):
+    for row in _rows(tsv):
         key = (row["block_num"], row["par_num"], row["line_num"])
         if row["level"] == "4":
             heights[key] = int(row["height"])
-        elif row["level"] == "5" and row["text"].strip():
+        elif _is_word(row):
             lines.setdefault(key, []).append(row)
     out: list[Segment] = []
     for n, (key, words) in enumerate(lines.items()):
