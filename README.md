@@ -114,7 +114,6 @@ uv run kocr clean page.txt                # fix zeros read for ಂ and stray ZWN
 
 - [kannadi](https://github.com/openkannada/kannadi): text normalization and akshara segmentation used by the scorer, and conversion of legacy Nudi text.
 - [kannada-ocr-benchmark](https://github.com/openkannada/kannada-ocr-benchmark): an independent benchmark of Kannada OCR systems on modern print, pre-1950 print and degraded scans.
-- [kannada-test-corpus](https://github.com/openkannada/kannada-test-corpus): every Kannada test set across Open Kannada, with source and license.
 - [openkannada.org/ocr](https://openkannada.org/ocr/): the model's page.
 
 ## License
