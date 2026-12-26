@@ -1,6 +1,6 @@
 # Fine-tuning Tesseract for Kannada
 
-This recipe fine-tunes the `kan` model from tessdata_best on a CPU with tesstrain. It costs nothing to run. Training runs in rounds and stops when the dev score stops improving, or at a wall-clock limit, and a rerun resumes after the last finished round. The defaults build `kan_ft_ofl4`, the release candidate for v0.3.0. It is the `kan_ft_ofl3` recipe (release v0.2.0) plus synthetic lines set in 2 revivals of old Kannada metal type, and `kan_ft_ofl3` is the `kan_ft_ofl2` recipe (release v0.1.0) without the books in `sources/excluded-training-books.json`.
+This recipe fine-tunes the `kan` model from tessdata_best on a CPU with tesstrain. It costs nothing to run. Training runs in rounds and stops when the dev score stops improving, or at a wall-clock limit, and a rerun resumes after the last finished round. The defaults build `kan_ft_ofl4`, release v0.3.0. It is the `kan_ft_ofl3` recipe (release v0.2.0) plus synthetic lines set in 2 revivals of old Kannada metal type, and `kan_ft_ofl3` is the `kan_ft_ofl2` recipe (release v0.1.0) without the books in `sources/excluded-training-books.json`.
 
 ## Steps
 
@@ -52,7 +52,7 @@ uv run kocr report
 - The new name matters. `train-tesseract.sh` reuses an existing `$MODEL-ground-truth` folder, and the `kan_ft_ofl2` one still holds the excluded book's lines.
 - `kocr tesstrain-gt` drops the lines of excluded books from `wikisource-lines-120`, so the line set does not need to be rebuilt. A rebuild with `kocr wslines --pages-per-book 120 --name wikisource-lines-120` skips those books too.
 - It is a heavy run with the same data needs as the steps above: ground truth, packing, then rounds of about 17 minutes each on the Mac used for `kan_ft_ofl2`. Run it when the machine is free. It was run on 2026-11-18 as `kan_ft_ofl3`, released as v0.2.0; "The `kan_ft_ofl3` run" below has the results.
-- A new model needs a new release, with its own SHA-256, scores and model card entry. The v0.1.0 release asset stays as published.
+- A new model needs a new release, with its own SHA-256, scores and model card entry.
 
 ## Training data
 

@@ -2,7 +2,7 @@
 
 `kan_ft_ofl4.traineddata` is a Tesseract 5 model for printed Kannada. It is Tesseract's `kan` model from tessdata_best, fine-tuned on real lines from Kannada Wikisource books and on synthetic lines rendered in openly licensed fonts, including 2 revivals of 19th-century Kannada metal type. It reads old letterpress print and broken, faded words better than the stock model, and runs anywhere Tesseract runs.
 
-It is the release candidate for v0.3.0. It replaces `kan_ft_ofl3` (release v0.2.0): same recipe and sources, plus 29,237 synthetic lines set in old-type fonts. Until the v0.3.0 release is published, the download link below does not work yet; use v0.2.0, described at the end of this card.
+It is release v0.3.0. It replaces `kan_ft_ofl3` (release v0.2.0): same recipe and sources, plus 29,237 synthetic lines set in old-type fonts.
 
 | | |
 |---|---|
