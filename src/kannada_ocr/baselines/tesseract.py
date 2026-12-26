@@ -3,14 +3,15 @@
 
 """Tesseract 5 with the `kan` model from tessdata_best, or a model fine-tuned from it.
 
-A language written `kan_ft_ofl4+eng` reads each image twice and keeps the English words of the
-second reading (`kannada_ocr.english`)."""
+A language written `kan_ft_ofl4+eng` reads each image twice, at the same time, and keeps the
+English words of the second reading (`kannada_ocr.english`)."""
 
 from __future__ import annotations
 
 import hashlib
 import os
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from ..english import add_english
@@ -22,11 +23,10 @@ capitals and ornaments in old print. Both are reported."""
 
 
 class Tesseract:
-    workers = 2
-
     def __init__(self, tessdata: Path, lang: str = "kan", page_mode: int = 3) -> None:
         lang, plus, _ = lang.partition("+eng")
         self.english = bool(plus)
+        self.workers = 1 if self.english else 2
         for needed in [lang, "eng"] if self.english else [lang]:
             if not (tessdata / f"{needed}.traineddata").exists():
                 raise FileNotFoundError(f"{tessdata}/{needed}.traineddata is missing")
@@ -48,8 +48,9 @@ class Tesseract:
 
     def recognize(self, image: Path, level: str) -> str:
         if self.english:
-            kannada = self._run(image, level, self.lang, tsv=True)
-            return add_english(kannada, self._run(image, level, f"{self.lang}+eng", tsv=True))
+            with ThreadPoolExecutor(2) as pool:
+                langs = (self.lang, f"{self.lang}+eng")
+                return add_english(*pool.map(lambda x: self._run(image, level, x, tsv=True), langs))
         return self._run(image, level, self.lang).replace("\f", "").strip()
 
     def _run(self, image: Path, level: str, lang: str, tsv: bool = False) -> str:

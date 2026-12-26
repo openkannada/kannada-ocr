@@ -4,7 +4,7 @@
 
 ### Added
 
-- `kocr read` reads page images and keeps their English words, which the Kannada model turns into digits. `kocr eval tesseract@<lang>+eng` scores the same reading.
+- `kocr read` reads page images and keeps their English words, which the Kannada model turns into digits. `kocr eval tesseract@<lang>+eng` scores the same reading. An English word that the Kannada model missed is added to its line, as are "&" between 2 English words and numbers such as P-39646. The 2 readings run at the same time.
 - `kan_ft_gov1`, a model for Karnataka government documents: `kan_ft_ofl4` fine-tuned further, with 21,798 lines of notice text rendered in Nudi fonts and a new office-scan damage profile in its training data. On 106 held-out notice pages its CER is 1.42% against 1.74% for `kan_ft_ofl4` on clean renders and 3.24% against 4.01% on scan-like copies. On real scans it is ahead within the noise, 2.57% against 2.71%. It is worse on the degraded-words set, 17.3% against 15.8%, so `kan_ft_ofl4` stays the general model. It is trained on renders in Nudi fonts, which have no license, so it is not published.
 - `pilots/scans`: OCR on real scans of notices, scored on sentences that a clean PDF also prints, with lines seen in training left out.
 - The `scan` damage profile in `kannada_ocr.degrade`: toner spread, table rules, stamps, skew, blur, downscaling, noise, and binarizing or JPEG loss. The older profiles give the same images as before.
