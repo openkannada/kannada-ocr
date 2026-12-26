@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 
 import shutil
+from threading import Barrier
 
 import pytest
 from test_tesstsv import HEAD
@@ -45,9 +46,15 @@ def test_reading_english_too_needs_the_english_model_and_is_named(tmp_path, monk
     (tmp_path / "eng.traineddata").write_bytes(b"")
     reader = Tesseract(tmp_path, lang="kan_ft+eng")
     assert (reader.lang, reader.name.endswith("-kan_ft+eng")) == ("kan_ft", True)
+    assert (reader.workers, Tesseract(tmp_path, lang="kan_ft").workers) == (1, 2)
     asked = []
-    monkeypatch.setattr(
-        reader, "_run", lambda i, level, lang, tsv: asked.append((lang, tsv)) or HEAD
-    )
+    both_running = Barrier(2, timeout=5)
+
+    def run(image, level, lang, tsv):
+        both_running.wait()
+        asked.append((lang, tsv))
+        return HEAD
+
+    monkeypatch.setattr(reader, "_run", run)
     assert reader.recognize(tmp_path / "page.png", "page") == ""
-    assert asked == [("kan_ft", True), ("kan_ft+eng", True)]
+    assert sorted(asked) == [("kan_ft", True), ("kan_ft+eng", True)]

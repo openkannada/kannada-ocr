@@ -24,25 +24,27 @@ Tested with Tesseract 5.5.5. Use `--psm 4` for old 1-column books and `--psm 3` 
 
 ### Pages with English words
 
-The model has no Latin letters, so it reads "Intelligent" as digits and stray signs. `kocr read` reads the page twice, once with the model alone and once with Tesseract's English model beside it, and takes a word from the second reading only where it is clearly English. Every Kannada word stays as the Kannada model read it.
+The model has no Latin letters, so it reads "Intelligent" as digits and stray signs. `kocr read` reads the page twice, once with the model alone and once with Tesseract's English model beside it, and takes a word from the second reading only where it is clearly English. It also adds English words that the first reading missed, to the line they are on. Every Kannada word stays as the Kannada model read it, and so does a number that it is surer of.
+
+A line on which the first reading finds nothing is still lost, so a page that is all English can come out empty.
 
 ```sh
 curl -L -o tessdata/eng.traineddata https://github.com/tesseract-ocr/tessdata_best/raw/9ddc24e750eec0994223a9edc3fcb434a2244f3b/eng.traineddata
 uv run kocr read page.png > page.txt      # --psm 4 for old 1-column books
 ```
 
-Character error rate on the test split, both columns on Tesseract 5.5.6:
+Character error rate on the test split, both columns on Tesseract 5.5.6. "With English words" means that the text has 2 or more Latin letters in a row.
 
 | Set | Items | `tesseract -l kan_ft_ofl4` | `kocr read` |
 |---|---|---|---|
-| Modern lines with English words | 122 | 27.4% | 14.3% |
+| Modern lines with English words | 122 | 27.4% | 9.9% |
 | Modern lines without | 6,173 | 2.6% | 2.6% |
-| Modern pages with English words | 39 | 7.9% | 6.9% |
+| Modern pages with English words | 39 | 7.9% | 6.5% |
 | Modern pages without | 151 | 4.3% | 4.3% |
-| Old books with Latin letters, psm 4 | 17 | 9.4% | 8.7% |
+| Old books with Latin letters, psm 4 | 17 | 9.4% | 6.8% |
 | Old books without, psm 4 | 127 | 5.7% | 5.7% |
 
-It takes about 3 times as long: 4.1 seconds a page against 1.2.
+The 2 readings run at the same time, so it takes about twice as long: 2.5 seconds a page against 1.2.
 
 Plain `tesseract -l kan_ft_ofl4+eng` finds the same English words but also turns some Kannada into English.
 

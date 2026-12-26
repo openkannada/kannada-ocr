@@ -316,7 +316,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--per-source", type=int, default=200_000)
     p.set_defaults(func=cmd_corpus)
 
-    p = sub.add_parser("read", help="read page images, English words included, to stdout")
+    p = sub.add_parser(
+        "read",
+        help="read page images, English words included, to stdout",
+        description="Read page images to stdout, English words included. Each page is read twice, "
+        "with and without English, so it takes about twice as long as tesseract alone.",
+    )
     p.add_argument("images", nargs="+", type=Path)
     p.add_argument("--tessdata", type=Path, default=Path("tessdata"))
     p.add_argument("--model", default="kan_ft_ofl4")
